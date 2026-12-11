@@ -35,7 +35,7 @@ Do not reference private tools, private repositories, or internal working docume
 - Comments say why: the constraint, or the alternative that was refused. Each file starts with its responsibility.
 - Every change a user can notice adds a line under `## [Unreleased]` in `CHANGELOG.md`.
 - `main` is pushed directly.
-- A release, a license choice, or a change of the repository's visibility is the owner's to run.
+- The license is MIT, in `LICENSE`. A release, a change of the license, or a change of the repository's visibility is the owner's to run.
 
 ## Commands
 
