@@ -47,6 +47,11 @@ unread   cookie  theme                                    this version never rea
 tidemark を test グループに入れ、テストヘルパーに 1 行足します。
 
 ```ruby
+# Gemfile
+gem "tidemark", group: :test, require: false
+```
+
+```ruby
 # test/test_helper.rb の require "rails/test_help" のあと
 require "tidemark/record" if ENV["TIDEMARK_RECORD"]
 ```

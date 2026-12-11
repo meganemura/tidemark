@@ -43,6 +43,11 @@ A shape is the classes and keys of a value, never the value. Names lose their id
 Add tidemark to the test group, and one line to the test helper:
 
 ```ruby
+# Gemfile
+gem "tidemark", group: :test, require: false
+```
+
+```ruby
 # test/test_helper.rb, after require "rails/test_help"
 require "tidemark/record" if ENV["TIDEMARK_RECORD"]
 ```
