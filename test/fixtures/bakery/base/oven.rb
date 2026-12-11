@@ -1,0 +1,44 @@
+Loaf = Data.define(:flour, :grams)
+
+class Crumb
+  def initialize = @size = 1
+end
+
+class BakeJob < ActiveJob::Base
+  def perform(loaf_id) = loaf_id
+end
+
+class CleanJob < ActiveJob::Base
+  def perform = nil
+end
+
+class OrdersController < ActionController::Base
+  def remember
+    cookies.signed["customer_7Q2K"] = "token"
+    cookies["theme"] = "dark"
+    head :ok
+  end
+
+  def greet
+    render plain: cookies.signed["customer_7Q2K"].to_s
+  end
+end
+
+BAKERY_ROUTES = proc do
+  get "remember" => "orders#remember"
+  get "greet" => "orders#greet"
+end
+
+# What the bakery's suite does, in one place: each write a store keeps.
+module Visit
+  def self.run
+    BakeJob.perform_later(12)
+    CleanJob.perform_later
+    Rails.cache.write("loaf/12", Loaf.new(flour: "rye", grams: 500))
+    Rails.cache.read("loaf/12")
+    Rails.cache.write("crumb/3", Crumb.new)
+    Rails.cache.read("crumb/3")
+    cookie = Rack::MockRequest.new(Bakery).get("/remember")["set-cookie"]
+    Rack::MockRequest.new(Bakery).get("/greet", "HTTP_COOKIE" => cookie.to_s.split(";").first)
+  end
+end

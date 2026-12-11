@@ -3,19 +3,20 @@
 A deploy runs the old and the new code side by side, and leaves behind what the old code wrote: queued jobs, cache entries, cookies.
 tidemark keeps what each version of a Rails app writes, and checks that the next version still reads it, and that the old version reads what the new one writes.
 
-A sample change to a Rails app, the output trimmed:
+The invented bakery app in `test/fixtures/bakery`, its next version reading what its last version wrote:
 
 ```text
 $ tidemark check .tidemark/base .tidemark/head
-broken   cache   ranking/*/*/mean                         reading the entry raises TypeError: struct Ranking::Row not compatible (struct size differs)
-broken   job     PruneEventsJob (recurring:prune_events)  no job class PruneEventsJob: the job fails on every attempt
-broken   job     RoomSummaryJob                           perform does not take these arguments: keyword final_only: missing
-changed  cookie  participant_*                            the cookie reads, but this version writes {"Hash":{"since":"Integer","token":"String"}}, not "String"
-ok       cookie  _app_session                             the cookie reads with the shape this version writes
-5 records: 3 broken, 1 changed, 1 ok
+broken   cache   loaf/*                                   reading the entry raises TypeError: struct Loaf not compatible (struct size differs)
+broken   job     BakeJob                                  perform does not take these arguments: keyword oven: missing
+broken   job     CleanJob                                 no job class CleanJob: the job fails on every attempt
+changed  cookie  customer_*                               the cookie reads, but this version writes {"Hash":{"since":"Integer","token":"String"}}, not "String"
+miss     cache   crumb/*                                  the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy
+unread   cookie  theme                                    this version never reads this cookie
+6 records: 3 broken, 1 changed, 1 miss, 1 unread
 ```
 
-The test suite of that change passed. Each line above fails only in production, after the deploy.
+None of these fails in the tests of one version: each takes one version's write and the other version's read, as a deploy does.
 
 ## What it checks
 

@@ -5,20 +5,21 @@
 tidemark は、Rails アプリの版ごとに書いたものを残し、次の版がまだ読めるかを確かめます。
 古い版が新しい版の書いたものを読めるかも確かめます。
 
-Rails アプリへの見本の変更での出力です(一部を省いています)。
+`test/fixtures/bakery` の架空のパン屋アプリで、次の版が前の版の書いたものを読んだ結果です。
 
 ```text
 $ tidemark check .tidemark/base .tidemark/head
-broken   cache   ranking/*/*/mean                         reading the entry raises TypeError: struct Ranking::Row not compatible (struct size differs)
-broken   job     PruneEventsJob (recurring:prune_events)  no job class PruneEventsJob: the job fails on every attempt
-broken   job     RoomSummaryJob                           perform does not take these arguments: keyword final_only: missing
-changed  cookie  participant_*                            the cookie reads, but this version writes {"Hash":{"since":"Integer","token":"String"}}, not "String"
-ok       cookie  _app_session                             the cookie reads with the shape this version writes
-5 records: 3 broken, 1 changed, 1 ok
+broken   cache   loaf/*                                   reading the entry raises TypeError: struct Loaf not compatible (struct size differs)
+broken   job     BakeJob                                  perform does not take these arguments: keyword oven: missing
+broken   job     CleanJob                                 no job class CleanJob: the job fails on every attempt
+changed  cookie  customer_*                               the cookie reads, but this version writes {"Hash":{"since":"Integer","token":"String"}}, not "String"
+miss     cache   crumb/*                                  the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy
+unread   cookie  theme                                    this version never reads this cookie
+6 records: 3 broken, 1 changed, 1 miss, 1 unread
 ```
 
-この変更のテストは通っていました。
-上の行はどれも、デプロイのあとに本番でだけ壊れます。
+どれも 1 つの版のテストの中では起きません。
+デプロイと同じく、片方の版が書き、もう片方の版が読んだときに起きます。
 
 ## 確かめるもの
 

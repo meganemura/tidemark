@@ -1,0 +1,69 @@
+require "test_helper"
+require "json"
+require "open3"
+require "rbconfig"
+require "tmpdir"
+
+# Records the invented bakery's two versions in separate processes, as two
+# deploys would, and checks each record with the other version's code.
+class BakeryTest < Minitest::Test
+  BAKERY = File.expand_path("fixtures/bakery", __dir__)
+  LIB = File.expand_path("../lib", __dir__)
+
+  def test_the_new_version_reads_what_the_old_version_wrote
+    assert_equal [
+      ["broken", "cache", "loaf/*", "reading the entry raises TypeError: struct Loaf not compatible (struct size differs)"],
+      ["broken", "job", "BakeJob", "perform does not take these arguments: keyword oven: missing"],
+      ["broken", "job", "CleanJob", "no job class CleanJob: the job fails on every attempt"],
+      ["changed", "cookie", "customer_*", "the cookie reads, but this version writes {\"Hash\":{\"since\":\"Integer\",\"token\":\"String\"}}, not \"String\""],
+      ["miss", "cache", "crumb/*", "the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy"],
+      ["unread", "cookie", "theme", "this version never reads this cookie"]
+    ], check("head", records.fetch("base"), records.fetch("head"))
+  end
+
+  def test_the_old_version_reads_what_the_new_version_writes
+    assert_equal [
+      ["broken", "cache", "loaf/*", "reading the entry raises TypeError: struct Loaf not compatible (struct size differs)"],
+      ["broken", "job", "BakeJob", "perform does not take these arguments: it takes at most 1 positional, got 2"],
+      ["broken", "job", "SweepJob", "no job class SweepJob: the job fails on every attempt"],
+      ["changed", "cookie", "customer_*", "the cookie reads, but this version writes \"String\", not {\"Hash\":{\"since\":\"Integer\",\"token\":\"String\"}}"]
+    ], check("base", records.fetch("head"), records.fetch("base"))
+  end
+
+  def test_a_version_reads_everything_it_wrote_itself
+    verdicts = check("base", records.fetch("base"), records.fetch("base")).map(&:first)
+    assert_equal ["ok"] * 6, verdicts
+  end
+
+  def test_a_record_keeps_no_value_in_its_shape
+    shapes = Dir[File.join(records.fetch("base"), "*.jsonl")].flat_map { |path| File.readlines(path).map { |line| JSON.parse(line)["shape"] } }
+    refute_match(/rye|dark|token/, JSON.generate(shapes))
+  end
+
+  private
+
+  # One recording per version for the whole class: each boots Rails.
+  def records
+    self.class.instance_variable_get(:@records) || self.class.instance_variable_set(:@records, record_both)
+  end
+
+  def record_both
+    folder = Dir.mktmpdir("tidemark-bakery")
+    Minitest.after_run { FileUtils.rm_rf(folder) }
+    %w[base head].to_h do |version|
+      out = File.join(folder, version)
+      run_ruby(version, "record.rb", env: { "TIDEMARK_RECORD" => out })
+      [version, out]
+    end
+  end
+
+  def check(version, written, current)
+    run_ruby(version, "check.rb", written, current).lines.map { |line| JSON.parse(line).values_at("verdict", "kind", "name", "detail") }
+  end
+
+  def run_ruby(version, script, *args, env: {})
+    out, err, status = Open3.capture3({ "BAKERY_VERSION" => version }.merge(env), RbConfig.ruby, "-I", LIB, File.join(BAKERY, script), *args)
+    assert status.success?, err
+    out
+  end
+end

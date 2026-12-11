@@ -32,6 +32,7 @@ Do not reference private tools, private repositories, or internal working docume
 - The check reads the way Rails reads. When Rails treats a failure as a cache miss, the check says `miss`; when the error reaches the caller, the check says `broken`.
 - `lib/` carries rbs-inline type comments. A change to `lib/` keeps `bundle exec steep check` clean and regenerates `sig/generated/` in the same commit.
 - Write property tests wherever a property exists. `test/signature_test.rb` holds `Signature.refusal` to a real call.
+- A change to what the check says, or to how a store is read, changes `test/bakery_test.rb` and the README's output in the same commit.
 - Comments say why: the constraint, or the alternative that was refused. Each file starts with its responsibility.
 - Every change a user can notice adds a line under `## [Unreleased]` in `CHANGELOG.md`.
 - `main` is pushed directly.
@@ -40,6 +41,7 @@ Do not reference private tools, private repositories, or internal working docume
 ## Commands
 
 - `bundle exec bin/test` runs every test. `bundle exec bin/test test/signature_test.rb` runs one file.
+- `test/fixtures/bakery` is an invented Rails app in two versions (`base/`, `head/`). `test/bakery_test.rb` records each in its own process and checks both ways; the README's output comes from it.
 - `bundle exec rbs-inline --output=sig/generated lib` writes `sig/generated/`.
 - `bundle exec steep check` checks `lib/` against `sig/` and `sig-deps/`.
 - In an app: `TIDEMARK_RECORD=<folder> bin/rails test` records, and `<checkout>/exe/tidemark check <written> [<current>]` checks.
