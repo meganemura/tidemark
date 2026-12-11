@@ -1,0 +1,5 @@
+# Generated from lib/tidemark/version.rb with RBS::Inline
+
+module Tidemark
+  VERSION: ::String
+end

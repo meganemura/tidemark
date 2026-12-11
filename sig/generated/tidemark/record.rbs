@@ -1,0 +1,92 @@
+# Generated from lib/tidemark/record.rb with RBS::Inline
+
+# Responsibility: while the app's own test suite runs, keep each job
+# payload, cache entry and cookie the code writes, in the bytes a store would
+# hold, and the cache keys and cookie names the code reads.
+# Boundary: it changes no return value and raises nothing into the app; a
+# failure to record is dropped. It is loaded with `require
+# "tidemark/record"` after the app boots, only when TIDEMARK_RECORD names a
+# folder.
+module Tidemark
+  module Record
+    # @rbs return: Archive
+    def self.archive: () -> Archive
+
+    # @rbs record: Hash[String, untyped]
+    # @rbs return: void
+    def self.keep: (Hash[String, untyped] record) -> void
+
+    # The test store is often :null_store; production's store dumps with the
+    # default coder of the app's cache format, so the record does too.
+    # @rbs return: untyped
+    def self.cache_coder: () -> untyped
+
+    # @rbs job: untyped
+    # @rbs return: void
+    def self.job: (untyped job) -> void
+
+    # @rbs key: String
+    # @rbs value: untyped
+    # @rbs options: Hash[Symbol, untyped]
+    # @rbs return: void
+    def self.cache: (String key, untyped value, Hash[Symbol, untyped] options) -> void
+
+    # @rbs jar: String
+    # @rbs name: String
+    # @rbs value: untyped
+    # @rbs raw: String?
+    # @rbs return: void
+    def self.cookie: (String jar, String name, untyped value, String? raw) -> void
+
+    # @rbs store: String
+    # @rbs name: String
+    # @rbs return: void
+    def self.read: (String store, String name) -> void
+
+    NO_EXCEPTIONS: Hash[String, Integer]
+
+    # Solid Queue enqueues recurring tasks from this file, so an old
+    # scheduler still running during a deploy enqueues the old class and args.
+    # @rbs path: String
+    # @rbs return: void
+    def self.recurring: (String path) -> void
+
+    # @rbs module-self ActiveSupport::Cache::Store
+    module CacheWrites : ActiveSupport::Cache::Store
+      # @rbs name: untyped
+      # @rbs value: untyped
+      # @rbs options: Hash[Symbol, untyped]?
+      def write: (untyped name, untyped value, ?Hash[Symbol, untyped]? options) -> untyped
+
+      # @rbs name: untyped
+      # @rbs options: Hash[Symbol, untyped]?
+      def read: (untyped name, ?Hash[Symbol, untyped]? options) -> untyped
+
+      # @rbs name: untyped
+      # @rbs options: Hash[Symbol, untyped]?
+      def fetch: (untyped name, ?Hash[Symbol, untyped]? options) ?{ (?) -> untyped } -> untyped
+    end
+
+    # A signed or encrypted jar hands the cookie to the plain jars under it;
+    # only the outermost write is the app's own.
+    module JarWrites
+      # @rbs name: untyped
+      # @rbs options: untyped
+      def []=: (untyped name, untyped options) -> untyped
+
+      # @rbs name: untyped
+      def []: (untyped name) -> untyped
+    end
+
+    # @rbs jar: untyped
+    # @rbs return: String
+    def self.jar_name: (untyped jar) -> String
+
+    # @rbs jar: untyped
+    # @rbs return: untyped
+    def self.root_jar: (untyped jar) -> untyped
+
+    # @rbs return: void
+    def self.install: () -> void
+  end
+end

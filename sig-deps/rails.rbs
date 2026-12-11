@@ -1,0 +1,109 @@
+# The parts of Rails, Rack and GlobalID that lib/ calls. tidemark runs inside
+# the app's own Rails, so these are stubs for the check, not shipped types.
+class Hash[unchecked out K, unchecked out V]
+  def self.ruby2_keywords_hash?: (Hash[untyped, untyped]) -> bool
+end
+
+module Rails
+  def self.application: () -> untyped
+  def self.root: () -> untyped
+end
+
+module Rack
+  class MockRequest
+    def self.env_for: (String, Hash[String, untyped]) -> Hash[String, untyped]
+  end
+
+  module Utils
+    def self.escape: (String) -> String
+  end
+end
+
+module ActiveRecord
+  class Base
+  end
+
+  class RecordNotFound < StandardError
+  end
+end
+
+class GlobalID
+  def self.parse: (untyped) -> GlobalID
+  def model_class: () -> untyped
+  def model_id: () -> String
+
+  module Locator
+    def self.locate: (untyped, ?Hash[Symbol, untyped]) -> untyped
+  end
+end
+
+module ActiveJob
+  class Base
+    def self.deserialize: (Hash[String, untyped]) -> Base
+    def arguments: () -> Array[untyped]
+    def queue_name: () -> untyped
+    def serialize: () -> Hash[String, untyped]
+  end
+
+  module Arguments
+    def self.serialize: (Array[untyped]) -> Array[untyped]
+    def self.deserialize: (Array[untyped]) -> Array[untyped]
+  end
+
+  class DeserializationError < StandardError
+  end
+end
+
+module ActiveSupport
+  module Notifications
+    def self.subscribe: (Regexp) { (untyped) -> void } -> untyped
+  end
+
+  module Cache
+    class DeserializationError < StandardError
+    end
+
+    class Store
+      def initialize: (?Hash[Symbol, untyped]) -> void
+      def write: (untyped, untyped, ?Hash[Symbol, untyped]?) -> untyped
+      def read: (untyped, ?Hash[Symbol, untyped]?) -> untyped
+      def fetch: (untyped, ?Hash[Symbol, untyped]?) ?{ (untyped) -> untyped } -> untyped
+      def self.prepend: (Module) -> void
+
+      private
+
+      def normalize_key: (untyped, Hash[Symbol, untyped]?) -> String
+      def merged_options: (Hash[Symbol, untyped]?) -> Hash[Symbol, untyped]
+      def deserialize_entry: (String, **untyped) -> Entry?
+    end
+
+    class Entry
+      def initialize: (untyped, **untyped) -> void
+      def value: () -> untyped
+    end
+  end
+end
+
+module ActionDispatch
+  class Request
+    def initialize: (Hash[String, untyped]) -> void
+    def cookie_jar: () -> untyped
+  end
+
+  class Cookies
+    class CookieJar
+      def []: (String) -> untyped
+      def self.prepend: (Module) -> void
+    end
+
+    class AbstractCookieJar
+      def self.prepend: (Module) -> void
+    end
+
+    class SignedKeyRotatingCookieJar < AbstractCookieJar
+    end
+
+    class EncryptedKeyRotatingCookieJar < AbstractCookieJar
+    end
+  end
+end

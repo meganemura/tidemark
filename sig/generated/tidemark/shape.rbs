@@ -1,0 +1,32 @@
+# Generated from lib/tidemark/shape.rb with RBS::Inline
+
+# Responsibility: describe a value by its classes and names, never by its
+# content, so two versions of the code can be compared on what they write.
+# Boundary: it never loads or calls application code beyond reading ivars.
+module Tidemark
+  module Shape
+    DEPTH: Integer
+
+    # @rbs value: untyped
+    # @rbs depth: Integer
+    # @rbs return: untyped
+    def self.of: (untyped value, ?Integer depth) -> untyped
+
+    # A record carries its own columns through Marshal and GlobalID, and its
+    # ivars are Active Record internals, not the app's shape.
+    # @rbs value: untyped
+    # @rbs return: bool
+    def self.record?: (untyped value) -> bool
+
+    # A key's own class matters to the reader: :name and "name" are two keys.
+    # @rbs key: untyped
+    # @rbs return: String
+    def self.key_name: (untyped key) -> String
+
+    # Cache keys and cookie names carry ids: "participant_K7Q2" and
+    # "participant_ZZ91" are one name for the code that reads them.
+    # @rbs name: String
+    # @rbs return: String
+    def self.pattern: (String name) -> String
+  end
+end

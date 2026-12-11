@@ -1,0 +1,79 @@
+# Generated from lib/tidemark/check.rb with RBS::Inline
+
+# Responsibility: read what another version of the app wrote, with the code
+# that runs now, the way the stores and Rails read it, and say what happens
+# to each record: it runs, it is dropped, its shape changed, or it fails.
+# Boundary: it never runs a job's perform and never writes to a store. It
+# runs inside the booted app (`bin/rails runner`).
+module Tidemark
+  class Check
+    class Finding < Data
+      attr_reader verdict(): untyped
+
+      attr_reader kind(): untyped
+
+      attr_reader name(): untyped
+
+      attr_reader detail(): untyped
+
+      def self.new: (untyped verdict, untyped kind, untyped name, untyped detail) -> instance
+                  | (verdict: untyped, kind: untyped, name: untyped, detail: untyped) -> instance
+
+      def self.members: () -> [ :verdict, :kind, :name, :detail ]
+
+      def members: () -> [ :verdict, :kind, :name, :detail ]
+    end
+
+    # Ordered from what hurts a person most.
+    VERDICTS: Array[String]
+
+    # A miss is a slower page for a cache and a forgotten person for a cookie;
+    # neither is a choice to make silently.
+    FAILING: Array[String]
+
+    # @rbs written: Archive -- what the other version wrote
+    # @rbs current: Archive? -- what the running version writes, from its own suite
+    def initialize: (Archive written, ?Archive? current) -> untyped
+
+    # @rbs return: Array[Finding]
+    def findings: () -> Array[Finding]
+
+    private
+
+    # @rbs record: Hash[String, untyped]
+    # @rbs return: Finding
+    def job: (Hash[String, untyped] record) -> Finding
+
+    # Rails reads a cache entry it cannot load as a miss only when Marshal
+    # raises ArgumentError; any other error reaches the caller.
+    # @rbs record: Hash[String, untyped]
+    # @rbs return: Finding
+    def cache: (Hash[String, untyped] record) -> Finding
+
+    # @rbs record: Hash[String, untyped]
+    # @rbs return: Finding
+    def cookie: (Hash[String, untyped] record) -> Finding
+
+    # @rbs record: Hash[String, untyped]
+    # @rbs found: ^(String, String) -> Finding
+    # @rbs return: Finding
+    def read_cookie: (Hash[String, untyped] record, ^(String, String) -> Finding found) -> Finding
+
+    # @rbs record: Hash[String, untyped]
+    # @rbs loaded: untyped
+    # @rbs return: String?
+    def shape_change: (Hash[String, untyped] record, ?untyped loaded) -> String?
+
+    # @rbs return: bool
+    def read_known?: () -> bool
+
+    # @rbs store: String
+    # @rbs name: String
+    # @rbs return: bool
+    def reads?: (String store, String name) -> bool
+
+    # @rbs queue: String?
+    # @rbs return: bool
+    def queue_served?: (String? queue) -> bool
+  end
+end

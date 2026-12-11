@@ -1,0 +1,12 @@
+# Generated from lib/tidemark/signature.rb with RBS::Inline
+
+module Tidemark
+  # Responsibility: say whether a method could be called with these
+  # arguments, the way Active Job calls perform(*arguments), without calling it.
+  module Signature
+    # @rbs method: UnboundMethod
+    # @rbs args: Array[untyped]
+    # @rbs return: String?
+    def self.refusal: (UnboundMethod method, Array[untyped] args) -> String?
+  end
+end

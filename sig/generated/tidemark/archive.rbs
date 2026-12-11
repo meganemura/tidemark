@@ -1,0 +1,21 @@
+# Generated from lib/tidemark/archive.rb with RBS::Inline
+
+# Responsibility: keep what one version of the app wrote to the stores that
+# outlive a deploy (job queues, the cache, cookies), as JSON lines in a
+# folder, and read a folder back.
+# Boundary: it knows nothing of Rails; a record is a plain Hash.
+module Tidemark
+  class Archive
+    # @rbs folder: String
+    def initialize: (String folder) -> untyped
+
+    # One file per process, so parallel test workers never share a file.
+    # A record seen once is kept once: the suite writes the same shape many times.
+    # @rbs record: Hash[String, untyped]
+    # @rbs return: void
+    def add: (Hash[String, untyped] record) -> void
+
+    # @rbs return: Array[Hash[String, untyped]]
+    def records: () -> Array[Hash[String, untyped]]
+  end
+end
