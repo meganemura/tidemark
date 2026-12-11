@@ -25,6 +25,6 @@ class ShapeTest < Minitest::Test
   def test_a_name_drops_the_ids_it_carries
     assert_equal "participant_*", Tidemark::Shape.pattern("participant_K7Q2")
     assert_equal "ranking/*/*/mean", Tidemark::Shape.pattern("ranking/12/3/mean")
-    assert_equal "_grandprix_session", Tidemark::Shape.pattern("_grandprix_session")
+    assert_equal "_bakery_session", Tidemark::Shape.pattern("_bakery_session")
   end
 end
