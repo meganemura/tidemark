@@ -37,6 +37,7 @@ Do not reference private tools, private repositories, or internal working docume
 - Every change a user can notice adds a line under `## [Unreleased]` in `CHANGELOG.md`.
 - `main` is pushed directly.
 - The license is MIT, in `LICENSE`. A release, a change of the license, or a change of the repository's visibility is the owner's to run.
+- A commit that changes `lib/tidemark/version.rb` and lands on `main` starts `.github/workflows/release.yml`; `docs/releasing.md` has the steps.
 
 ## Commands
 
