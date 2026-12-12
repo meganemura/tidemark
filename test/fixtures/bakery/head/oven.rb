@@ -11,6 +11,11 @@ class SweepJob < ActiveJob::Base
   def perform = nil
 end
 
+# Only the symbol keyword is accepted now.
+class WrapJob < ActiveJob::Base
+  def perform(gift: false) = gift
+end
+
 class OrdersController < ActionController::Base
   def remember
     cookies.signed["customer_7Q2K"] = { value: { "token" => "token", "since" => 1 } }

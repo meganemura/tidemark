@@ -10,10 +10,11 @@ $ tidemark check ../base/tmp/tidemark tmp/tidemark
 broken   cache   loaf/*                                   reading the entry raises TypeError: struct Loaf not compatible (struct size differs)
 broken   job     BakeJob                                  perform does not take these arguments: keyword oven: missing
 broken   job     CleanJob                                 no job class CleanJob: the job fails on every attempt
+broken   job     WrapJob                                  perform does not take these arguments: unknown keyword "gift"
 changed  cookie  customer_*                               the cookie reads, but this version writes {"Hash":{"since":"Integer","token":"String"}}, not "String"
 miss     cache   crumb/*                                  the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy
 unread   cookie  theme                                    this version never reads this cookie
-6 records: 3 broken, 1 changed, 1 miss, 1 unread
+7 records: 4 broken, 1 changed, 1 miss, 1 unread
 ```
 
 None of these fails in the tests of one version: each takes one version's write and the other version's read, as a deploy does.

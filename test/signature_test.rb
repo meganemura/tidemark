@@ -28,6 +28,26 @@ class SignatureTest < Minitest::Test
     assert_equal "keyword final_only: missing", Tidemark::Signature.refusal(holder.instance_method(:perform), [1])
   end
 
+  def test_a_string_keyword_does_not_fill_an_optional_symbol_keyword
+    holder = Class.new { def perform(gift: false) = gift }
+    keywords = Hash.ruby2_keywords_hash({ "gift" => true })
+    assert_equal 'unknown keyword "gift"', Tidemark::Signature.refusal(holder.instance_method(:perform), [keywords])
+  end
+
+  def test_an_empty_keyword_hash_is_not_a_positional_argument
+    holder = Class.new { def perform = nil }
+    method = holder.instance_method(:perform)
+    assert_nil Tidemark::Signature.refusal(method, [Hash.ruby2_keywords_hash({})])
+    assert_equal "it takes at most 0 positional, got 1", Tidemark::Signature.refusal(method, [{}])
+  end
+
+  def test_a_rest_parameter_does_not_swallow_keywords_rejected_by_double_splat_nil
+    holder = Class.new { def perform(*args, **nil) = args }
+    method = holder.instance_method(:perform)
+    assert_nil Tidemark::Signature.refusal(method, [{ gift: true }])
+    assert_equal "no keywords accepted", Tidemark::Signature.refusal(method, [Hash.ruby2_keywords_hash({ gift: true })])
+  end
+
   def test_counts_positional_arguments
     holder = Class.new { def perform(room) = room }
     keywords = Hash.ruby2_keywords_hash({ final_only: true })
@@ -46,11 +66,15 @@ class SignatureTest < Minitest::Test
     params += Array.new(optional) { |index| "o#{index} = nil" }
     params << "*rest" if random.rand(4).zero?
     params += keywords.map { |name| required_keywords.include?(name) ? "#{name}:" : "#{name}: nil" }
-    params << "**options" if random.rand(4).zero?
+    if random.rand(4).zero?
+      params << (keywords.empty? && random.rand(2).zero? ? "**nil" : "**options")
+    end
 
     call = Array.new(random.rand(0..3)) { |index| index }
     given = NAMES.sample(random.rand(0..2), random: random)
-    call << Hash.ruby2_keywords_hash(given.to_h { |name| [name, true] }) unless given.empty?
+    if given.any? || random.rand(2).zero?
+      call << Hash.ruby2_keywords_hash(given.to_h { |name| [random.rand(2).zero? ? name : name.to_s, true] })
+    end
     [params.join(", "), call]
   end
 end

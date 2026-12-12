@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The job check distinguishes string keys from named keywords, ignores empty forwarded keywords when counting positional arguments, and checks whether `**nil` rejects a forwarded hash.
+
 - The gem's RBS loads the date library for `Ledger#keep` and can be used without Rails signatures.
 - `tidemark keep RUN` keeps a test run in the ledger, `.tidemark/`, one file per shape. A shape the suite stops writing is retired and still checked until its lifetime passes (30 days for a job, 14 for a cache entry or its `expires_in`, 400 for a cookie); `--lifetime` sets other days, and `--frozen` fails when the ledger is not up to date.
 - `tidemark check` reads a ledger as well as a run, and says since when a retired shape is no longer written.
