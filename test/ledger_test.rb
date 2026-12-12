@@ -43,16 +43,11 @@ class LedgerTest < Minitest::Test
   end
 
   def test_a_legacy_colon_key_cannot_hide_a_new_write_in_the_ledger
-    ledger = Tidemark::Ledger.new(File.join(@folder, "ledger"))
-    old = { "kind" => "cache", "name" => "order", "shape" => { "Hash" => { ":gift" => "false" } }, "raw" => "kept" }
-    ledger.keep(written_by("old", old), today: DAY)
-    values = [{ gift: false }, { ":gift" => false }, { gift: true, ":gift" => false }]
-    rows = values.map { |value| old.merge("shape" => Tidemark::Shape.of(value), "raw" => "new") }
-    run = written_by("current", *rows)
-    assert_equal 3, run.records.size
-    assert_equal change(3, 1, 0, 0), ledger.keep(run, today: DAY + 1)
-    assert_equal change(0, 0, 0, 0), ledger.keep(run, today: DAY + 1)
-    assert_equal old.merge("since" => DAY.iso8601, "retired" => (DAY + 1).iso8601), ledger.entries.fetch(Tidemark::Ledger.identity(old))
+    assert_legacy_key_kept(:gift, ":gift")
+  end
+
+  def test_a_legacy_numeric_key_cannot_hide_a_new_write_in_the_ledger
+    assert_legacy_key_kept(1, "1")
   end
 
   # Over generated runs: after keep, the ledger holds every shape the run
@@ -89,6 +84,19 @@ class LedgerTest < Minitest::Test
   end
 
   private
+
+  def assert_legacy_key_kept(key, spelling)
+    ledger = Tidemark::Ledger.new(File.join(@folder, "ledger"))
+    old = { "kind" => "cache", "name" => "order", "shape" => { "Hash" => { spelling => "false" } }, "raw" => "kept" }
+    ledger.keep(written_by("old", old), today: DAY)
+    values = [{ key => false }, { spelling => false }, { key => true, spelling => false }]
+    rows = values.map { |value| old.merge("shape" => Tidemark::Shape.of(value), "raw" => "new") }
+    run = written_by("current", *rows)
+    assert_equal 3, run.records.size
+    assert_equal change(3, 1, 0, 0), ledger.keep(run, today: DAY + 1)
+    assert_equal change(0, 0, 0, 0), ledger.keep(run, today: DAY + 1)
+    assert_equal old.merge("since" => DAY.iso8601, "retired" => (DAY + 1).iso8601), ledger.entries.fetch(Tidemark::Ledger.identity(old))
+  end
 
   def change(added, retired, back, dropped)
     Tidemark::Ledger::Change.new(added:, retired:, back:, dropped:)

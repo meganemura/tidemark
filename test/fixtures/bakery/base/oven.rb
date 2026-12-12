@@ -53,6 +53,8 @@ module Visit
     PackJob.perform_later(options)
     Rails.cache.write("order/12", options)
     Rails.cache.read("order/12")
+    Rails.cache.write("stock/12", { 1 => false })
+    Rails.cache.read("stock/12")
     Rails.cache.write("loaf/12", Loaf.new(flour: "rye", grams: 500))
     Rails.cache.read("loaf/12")
     Rails.cache.write("crumb/3", Crumb.new)

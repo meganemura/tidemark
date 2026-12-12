@@ -31,23 +31,32 @@ module Tidemark
       end
     end
 
+    # Only these spellings could have come from Integer#to_s. Leave
+    # unrelated string keys such as "001" alone in existing ledgers.
+    INTEGER_KEY = /\A(?:0|-?[1-9][0-9]*)\z/ #: Regexp
+
     # A colon was the symbol prefix in older records. Keep the spelling
     # of those keys and store literal strings starting with it separately.
-    # Even an empty second map distinguishes a symbol from a legacy entry
-    # that might have been written with a string, so keep preserves both.
+    # An empty map marks keys that were ambiguous in older records.
+    # Otherwise keep could reuse a legacy entry with different bytes.
     # @rbs value: Hash[untyped, untyped]
     # @rbs depth: Integer
     # @rbs return: Hash[String, untyped]
     def self.hash_shape(value, depth)
       fields = {} #: Hash[String, untyped]
       literals = {} #: Hash[String, untyped]
+      integers = {} #: Hash[String, untyped]
       value.each do |key, each|
         name = key_name(key)
-        target = key.is_a?(String) && name.start_with?(":") ? literals : fields
+        target = if key.is_a?(Integer) then integers
+                 elsif key.is_a?(String) && name.start_with?(":") then literals
+                 else fields
+                 end
         target[name] = of(each, depth - 1)
       end
       shape = { "Hash" => fields.sort.to_h }
       shape["ColonStrings"] = literals.sort.to_h if literals.any? || fields.keys.any? { |name| name.start_with?(":") }
+      shape["IntegerKeys"] = integers.sort.to_h if integers.any? || fields.keys.any? { |name| INTEGER_KEY.match?(name) }
       shape
     end
 
@@ -57,7 +66,10 @@ module Tidemark
       case shape
       when Hash
         fields = shape["Hash"]
-        return true if !shape.key?("ColonStrings") && fields.is_a?(Hash) && fields.keys.any? { |key| key.start_with?(":") }
+        if fields.is_a?(Hash)
+          return true if !shape.key?("ColonStrings") && fields.keys.any? { |key| key.start_with?(":") }
+          return true if !shape.key?("IntegerKeys") && fields.keys.any? { |key| INTEGER_KEY.match?(key) }
+        end
 
         shape.values.any? { |child| legacy_keys?(child) }
       when Array then shape.any? { |child| legacy_keys?(child) }

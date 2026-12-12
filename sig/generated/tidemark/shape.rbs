@@ -12,10 +12,14 @@ module Tidemark
     # @rbs return: untyped
     def self.of: (untyped value, ?Integer depth) -> untyped
 
+    # Only these spellings could have come from Integer#to_s. Leave
+    # unrelated string keys such as "001" alone in existing ledgers.
+    INTEGER_KEY: Regexp
+
     # A colon was the symbol prefix in older records. Keep the spelling
     # of those keys and store literal strings starting with it separately.
-    # Even an empty second map distinguishes a symbol from a legacy entry
-    # that might have been written with a string, so keep preserves both.
+    # An empty map marks keys that were ambiguous in older records.
+    # Otherwise keep could reuse a legacy entry with different bytes.
     # @rbs value: Hash[untyped, untyped]
     # @rbs depth: Integer
     # @rbs return: Hash[String, untyped]

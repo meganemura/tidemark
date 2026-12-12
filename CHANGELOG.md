@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Cache records now distinguish integer keys from strings with the same spelling, even when both occur in one hash. Record the current suite again before comparing it with an older ledger. The first `keep` retires affected shapes and adds their replacements.
+
 - The signatures for `Check::Finding` and `Ledger::Change` now give the finding fields the type `String` and the change counts the type `Integer`.
 - `Record.cache_coder` now declares the `dump` method that produces a cache entry's bytes without requiring Rails signatures.
 

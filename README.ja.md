@@ -13,6 +13,7 @@ broken   job     BakeJob                                  perform does not take 
 broken   job     CleanJob                                 no job class CleanJob: the job fails on every attempt
 broken   job     WrapJob                                  perform does not take these arguments: unknown keyword "gift"
 changed  cache   order/*                                  the entry loads, but this version writes {"Hash":{},"ColonStrings":{":gift":"false"}}, not {"Hash":{":gift":"false"},"ColonStrings":{}}; old values reach code that expects the new shape
+changed  cache   stock/*                                  the entry loads, but this version writes {"Hash":{"1":"false"},"IntegerKeys":{}}, not {"Hash":{},"IntegerKeys":{"1":"false"}}; old values reach code that expects the new shape
 changed  cookie  customer_*                               the cookie reads, but this version writes {"Hash":{"since":"Integer","token":"String"}}, not "String"
 changed  job     PackJob                                  perform takes them, but this version enqueues {"Array":[{"Hash":{},"ColonStrings":{":gift":"false"}}]}, not {"Array":[{"Hash":{":gift":"false"},"ColonStrings":{}}]}
 miss     cache   crumb/*                                  the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy
@@ -20,7 +21,7 @@ unread   cookie  theme                                    this version never rea
 ok       cookie  newsletter                               the cookie reads with the shape this version writes
 ok       cookie  pickup                                   the cookie reads with the shape this version writes
 ok       cookie  wholesale                                the cookie reads with the shape this version writes
-12 records: 4 broken, 3 changed, 1 miss, 1 unread, 3 ok
+13 records: 4 broken, 4 changed, 1 miss, 1 unread, 3 ok
 ```
 
 どれも 1 つの版のテストの中では起きません。
@@ -48,8 +49,10 @@ ok       cookie  wholesale                                the cookie reads with 
 名前に入った ID は外します。`participant_K7Q2` は `participant_*` になります。
 
 ハッシュの形では、シンボルの `:gift` は `Hash` に、文字列の `":gift"` は `ColonStrings` に入ります。
+整数の `1` は `IntegerKeys` に、文字列の `"1"` は `Hash` に入ります。
+`"1"` があり、整数キーがない場合は、`IntegerKeys` が空になります。
 更新後は、台帳と比較する前に現在のテストをもう一度記録してください。
-最初の `keep` では、コロンで始まるキーを含む旧形式の形は、シンボルだけの場合も引退扱いになり、新しい形が追加されます。
+最初の `keep` では、コロンで始まるキーや整数と同じ表記のキーを含む旧形式の形が引退扱いになり、新しい形が追加されます。
 検査時には、保存したバイト列から元のキーを読み取れます。
 旧版で異なる書き込みを 1 件にまとめていた場合、残らなかった例を復元するには、その版で再び記録する必要があります。
 

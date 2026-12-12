@@ -26,6 +26,20 @@ class ShapeTest < Minitest::Test
     end
   end
 
+  def test_integer_keys_survive_beside_their_spelling_in_any_order
+    random = Random.new(20261212)
+    [0, 1, -1, 2**100, -2**100, *Array.new(100) { random.rand(-1000..1000) }].each do |number|
+      value = { number => true, number.to_s => false, "IntegerKeys" => "rye" }
+      expected = { "Hash" => { number.to_s => "false", "IntegerKeys" => "String" }, "IntegerKeys" => { number.to_s => "true" } }
+      assert_equal JSON.generate(expected), JSON.generate(Tidemark::Shape.of(value.to_a.shuffle(random: random).to_h))
+      refute Tidemark::Shape.legacy_keys?(expected)
+      assert Tidemark::Shape.legacy_keys?({ "Array" => [{ "Hash" => { number.to_s => "false" } }] })
+    end
+    %w[01 -0 +1 1.0 1e1 item1].each do |name|
+      assert_equal({ "Hash" => { name => "String" } }, Tidemark::Shape.of({ name => "rye" }))
+    end
+  end
+
   def test_an_array_lists_each_shape_once
     assert_equal({ "Array" => ["Integer", "String"] }, Tidemark::Shape.of([1, 2, "three"]))
   end
