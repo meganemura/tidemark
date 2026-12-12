@@ -75,7 +75,7 @@ module Tidemark
     # @rbs record: Hash[String, untyped]
     # @rbs loaded: untyped
     # @rbs return: String?
-    def shape_change: (Hash[String, untyped] record, ?untyped loaded) -> String?
+    def shape_change: (Hash[String, untyped] record, untyped loaded) -> String?
 
     # @rbs return: bool
     def read_known?: () -> bool

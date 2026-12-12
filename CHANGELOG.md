@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Hash shapes distinguish symbols from strings beginning with a colon. Record the current suite again when upgrading. The first `keep` replaces affected shapes and retains the retired examples for their usual lifetime.
+
 - Plain cookies now record the text that Rails reads on the next request. A plain `false` in an older recording no longer looks like a signed cookie.
 
 - Signed and encrypted cookies written with `value: false` now keep that value in the recording and no longer appear to be missing.

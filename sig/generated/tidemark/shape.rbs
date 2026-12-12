@@ -12,6 +12,19 @@ module Tidemark
     # @rbs return: untyped
     def self.of: (untyped value, ?Integer depth) -> untyped
 
+    # A colon was the symbol prefix in older records. Keep the spelling
+    # of those keys and store literal strings starting with it separately.
+    # Even an empty second map distinguishes a symbol from a legacy entry
+    # that might have been written with a string, so keep preserves both.
+    # @rbs value: Hash[untyped, untyped]
+    # @rbs depth: Integer
+    # @rbs return: Hash[String, untyped]
+    def self.hash_shape: (Hash[untyped, untyped] value, Integer depth) -> Hash[String, untyped]
+
+    # @rbs shape: untyped
+    # @rbs return: bool
+    def self.legacy_keys?: (untyped shape) -> bool
+
     # A record carries its own columns through Marshal and GlobalID, and its
     # ivars are Active Record internals, not the app's shape.
     # @rbs value: untyped

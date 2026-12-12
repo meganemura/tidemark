@@ -16,7 +16,9 @@ class BakeryTest < Minitest::Test
       ["broken", "job", "BakeJob", "perform does not take these arguments: keyword oven: missing"],
       ["broken", "job", "CleanJob", "no job class CleanJob: the job fails on every attempt"],
       ["broken", "job", "WrapJob", "perform does not take these arguments: unknown keyword \"gift\""],
+      ["changed", "cache", "order/*", "the entry loads, but this version writes {\"Hash\":{},\"ColonStrings\":{\":gift\":\"false\"}}, not {\"Hash\":{\":gift\":\"false\"},\"ColonStrings\":{}}; old values reach code that expects the new shape"],
       ["changed", "cookie", "customer_*", "the cookie reads, but this version writes {\"Hash\":{\"since\":\"Integer\",\"token\":\"String\"}}, not \"String\""],
+      ["changed", "job", "PackJob", "perform takes them, but this version enqueues {\"Array\":[{\"Hash\":{},\"ColonStrings\":{\":gift\":\"false\"}}]}, not {\"Array\":[{\"Hash\":{\":gift\":\"false\"},\"ColonStrings\":{}}]}"],
       ["miss", "cache", "crumb/*", "the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy"],
       ["unread", "cookie", "theme", "this version never reads this cookie"],
       ["ok", "cookie", "newsletter", "the cookie reads with the shape this version writes"],
@@ -30,14 +32,35 @@ class BakeryTest < Minitest::Test
       ["broken", "cache", "loaf/*", "reading the entry raises TypeError: struct Loaf not compatible (struct size differs)"],
       ["broken", "job", "BakeJob", "perform does not take these arguments: it takes at most 1 positional, got 2"],
       ["broken", "job", "SweepJob", "no job class SweepJob: the job fails on every attempt"],
+      ["changed", "cache", "order/*", "the entry loads, but this version writes {\"Hash\":{\":gift\":\"false\"},\"ColonStrings\":{}}, not {\"Hash\":{},\"ColonStrings\":{\":gift\":\"false\"}}; old values reach code that expects the new shape"],
       ["changed", "cookie", "customer_*", "the cookie reads, but this version writes \"String\", not {\"Hash\":{\"since\":\"Integer\",\"token\":\"String\"}}"],
+      ["changed", "job", "PackJob", "perform takes them, but this version enqueues {\"Array\":[{\"Hash\":{\":gift\":\"false\"},\"ColonStrings\":{}}]}, not {\"Array\":[{\"Hash\":{},\"ColonStrings\":{\":gift\":\"false\"}}]}"],
       ["ok", "cookie", "pickup", "the cookie reads with the shape this version writes"]
     ], check("base", records.fetch("head"), records.fetch("base"))
   end
 
   def test_a_version_reads_everything_it_wrote_itself
     verdicts = check("base", records.fetch("base"), records.fetch("base")).map(&:first)
-    assert_equal ["ok"] * 10, verdicts
+    assert_equal ["ok"] * 12, verdicts
+  end
+
+  def test_the_original_bytes_disambiguate_a_legacy_ledger
+    # Both versions used to record the same shape, even though the cache
+    # and the job each retain the type of the key.
+    Dir.mktmpdir do |folder|
+      old = { "Hash" => { ":gift" => "false" } }
+      Tidemark::Archive.new(records.fetch("head")).records.each do |record|
+        next unless %w[order/* PackJob].include?(record["name"]) && record["kind"] != "read"
+
+        record["shape"] = record["kind"] == "job" ? { "Array" => [old] } : old
+        dir = File.join(folder, record.fetch("kind"))
+        FileUtils.mkdir_p(dir)
+        File.write(File.join(dir, "old.json"), JSON.generate(record))
+      end
+      assert_equal %w[ok ok], check("head", folder, records.fetch("head")).map(&:first)
+      assert_equal %w[changed changed], check("base", folder, records.fetch("base")).map(&:first)
+      assert_equal %w[ok ok], check("head", folder, folder).map(&:first)
+    end
   end
 
   def test_a_record_keeps_no_value_in_its_shape
@@ -69,17 +92,19 @@ class BakeryTest < Minitest::Test
   def test_the_ledger_keeps_what_the_old_version_wrote_after_the_new_version_stops_writing_it
     ledger = File.join(Dir.mktmpdir("tidemark-ledger"), ".tidemark")
     keep = ->(version, day) { run_command("keep", records.fetch(version), "--into", ledger, "--today", day) }
-    assert_equal "#{ledger}: 10 added, 0 retired, 0 written again, 0 past their lifetime\n", keep.call("base", "2026-12-01")
-    assert_equal "#{ledger}: 4 added, 9 retired, 0 written again, 0 past their lifetime\n", keep.call("head", "2026-12-02")
+    assert_equal "#{ledger}: 12 added, 0 retired, 0 written again, 0 past their lifetime\n", keep.call("base", "2026-12-01")
+    assert_equal "#{ledger}: 6 added, 11 retired, 0 written again, 0 past their lifetime\n", keep.call("head", "2026-12-02")
 
     findings = check("head", ledger, records.fetch("head"), env: { "BAKERY_SECRET" => "another machine" * 4 })
-    assert_equal ["ok"] * 7, findings.select { |finding| finding.first == "ok" }.map(&:first)
+    assert_equal ["ok"] * 9, findings.select { |finding| finding.first == "ok" }.map(&:first)
     assert_equal [
       ["broken", "cache", "loaf/*", "reading the entry raises TypeError: struct Loaf not compatible (struct size differs) (no longer written since 2026-12-02)"],
       ["broken", "job", "BakeJob", "perform does not take these arguments: keyword oven: missing (no longer written since 2026-12-02)"],
       ["broken", "job", "CleanJob", "no job class CleanJob: the job fails on every attempt (no longer written since 2026-12-02)"],
       ["broken", "job", "WrapJob", "perform does not take these arguments: unknown keyword \"gift\" (no longer written since 2026-12-02)"],
+      ["changed", "cache", "order/*", "the entry loads, but this version writes {\"Hash\":{},\"ColonStrings\":{\":gift\":\"false\"}}, not {\"Hash\":{\":gift\":\"false\"},\"ColonStrings\":{}}; old values reach code that expects the new shape (no longer written since 2026-12-02)"],
       ["changed", "cookie", "customer_*", "the cookie reads, but this version writes {\"Hash\":{\"since\":\"Integer\",\"token\":\"String\"}}, not \"String\" (no longer written since 2026-12-02)"],
+      ["changed", "job", "PackJob", "perform takes them, but this version enqueues {\"Array\":[{\"Hash\":{},\"ColonStrings\":{\":gift\":\"false\"}}]}, not {\"Array\":[{\"Hash\":{\":gift\":\"false\"},\"ColonStrings\":{}}]} (no longer written since 2026-12-02)"],
       ["miss", "cache", "crumb/*", "the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy (no longer written since 2026-12-02)"],
       ["unread", "cookie", "theme", "this version never reads this cookie (no longer written since 2026-12-02)"]
     ], findings.reject { |finding| finding.first == "ok" }

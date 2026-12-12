@@ -42,6 +42,19 @@ class LedgerTest < Minitest::Test
     assert_equal change(0, 0, 0, 1), ledger.keep(written_by("c"), today: DAY + 2)
   end
 
+  def test_a_legacy_colon_key_cannot_hide_a_new_write_in_the_ledger
+    ledger = Tidemark::Ledger.new(File.join(@folder, "ledger"))
+    old = { "kind" => "cache", "name" => "order", "shape" => { "Hash" => { ":gift" => "false" } }, "raw" => "kept" }
+    ledger.keep(written_by("old", old), today: DAY)
+    values = [{ gift: false }, { ":gift" => false }, { gift: true, ":gift" => false }]
+    rows = values.map { |value| old.merge("shape" => Tidemark::Shape.of(value), "raw" => "new") }
+    run = written_by("current", *rows)
+    assert_equal 3, run.records.size
+    assert_equal change(3, 1, 0, 0), ledger.keep(run, today: DAY + 1)
+    assert_equal change(0, 0, 0, 0), ledger.keep(run, today: DAY + 1)
+    assert_equal old.merge("since" => DAY.iso8601, "retired" => (DAY + 1).iso8601), ledger.entries.fetch(Tidemark::Ledger.identity(old))
+  end
+
   # Over generated runs: after keep, the ledger holds every shape the run
   # wrote, keeping again changes nothing, and reads are never kept.
   def test_keeps_every_written_shape_and_keeping_twice_changes_nothing

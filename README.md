@@ -11,13 +11,15 @@ broken   cache   loaf/*                                   reading the entry rais
 broken   job     BakeJob                                  perform does not take these arguments: keyword oven: missing
 broken   job     CleanJob                                 no job class CleanJob: the job fails on every attempt
 broken   job     WrapJob                                  perform does not take these arguments: unknown keyword "gift"
+changed  cache   order/*                                  the entry loads, but this version writes {"Hash":{},"ColonStrings":{":gift":"false"}}, not {"Hash":{":gift":"false"},"ColonStrings":{}}; old values reach code that expects the new shape
 changed  cookie  customer_*                               the cookie reads, but this version writes {"Hash":{"since":"Integer","token":"String"}}, not "String"
+changed  job     PackJob                                  perform takes them, but this version enqueues {"Array":[{"Hash":{},"ColonStrings":{":gift":"false"}}]}, not {"Array":[{"Hash":{":gift":"false"},"ColonStrings":{}}]}
 miss     cache   crumb/*                                  the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy
 unread   cookie  theme                                    this version never reads this cookie
 ok       cookie  newsletter                               the cookie reads with the shape this version writes
 ok       cookie  pickup                                   the cookie reads with the shape this version writes
 ok       cookie  wholesale                                the cookie reads with the shape this version writes
-10 records: 4 broken, 1 changed, 1 miss, 1 unread, 3 ok
+12 records: 4 broken, 3 changed, 1 miss, 1 unread, 3 ok
 ```
 
 None of these fails in the tests of one version: each takes one version's write and the other version's read, as a deploy does.
@@ -41,6 +43,11 @@ Each record gets one verdict:
 `broken`, `changed` and `miss` make the command exit 1.
 
 A shape is the classes and keys of a value, never the value. Names lose their ids: `participant_K7Q2` is `participant_*`.
+
+In a hash shape, the symbol `:gift` appears under `Hash`, and the string `":gift"` under `ColonStrings`.
+After upgrading, record the current suite again before comparing it with a ledger.
+The first `keep` retires older shapes with colon-prefixed keys and adds their replacements, even for symbols alone.
+The check can still read the keys from the saved bytes. If an older run merged distinct writes into one record, only recording that version again can recover the missing examples.
 
 ## Use
 

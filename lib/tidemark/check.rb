@@ -78,7 +78,10 @@ module Tidemark
       queue = record["queue"]
       return found.("broken", "no worker takes queue #{queue.inspect} in config/queue.yml") unless queue_served?(queue)
 
-      changed = shape_change(record)
+      # An old shape cannot tell :name from ":name". The job payload
+      # still carries the key types, even for nested arguments.
+      loaded = Shape.legacy_keys?(record["shape"]) ? Shape.of(args) : record["shape"]
+      changed = shape_change(record, loaded)
       return found.("changed", "perform takes them, but this version enqueues #{changed}") if changed
 
       found.("ok", "perform takes the arguments")
@@ -161,9 +164,11 @@ module Tidemark
     # @rbs record: Hash[String, untyped]
     # @rbs loaded: untyped
     # @rbs return: String?
-    def shape_change(record, loaded = record["shape"])
+    def shape_change(record, loaded)
       now = @current.select { |each| each["kind"] == record["kind"] && each["name"] == record["name"] && each["source"] == record["source"] }.map { |each| each["shape"] }
       return if now.empty? || now.include?(loaded)
+      # Two old recordings have only their original level of detail.
+      return if now.include?(record["shape"]) && Shape.legacy_keys?(record["shape"])
 
       "#{JSON.generate(now.first)}, not #{JSON.generate(loaded)}"
     end

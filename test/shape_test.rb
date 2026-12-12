@@ -11,7 +11,19 @@ class ShapeTest < Minitest::Test
   def test_keeps_classes_and_names_never_values
     shape = Tidemark::Shape.of({ rows: [Row.new(act: "Duo", score: 91.5)], "plain" => Plain.new })
     assert_equal({ "Hash" => { ":rows" => { "Array" => [{ "ShapeTest::Row" => { "act" => "String", "score" => "Float" } }] },
-                               "plain" => { "ShapeTest::Plain" => { "@name" => "String" } } } }, shape)
+                               "plain" => { "ShapeTest::Plain" => { "@name" => "String" } } }, "ColonStrings" => {} }, shape)
+  end
+
+  def test_colon_strings_and_symbols_survive_together_in_any_order
+    random = Random.new(20261212)
+    100.times do
+      name = ":" * random.rand(0..5) + random.rand(100).to_s
+      keys = [name.to_sym, ":#{name}", "ColonStrings", "Hash"]
+      value = keys.to_h { |key| [key, "rye"] }
+      expected = { "Hash" => { ":#{name}" => "String", "ColonStrings" => "String", "Hash" => "String" },
+                   "ColonStrings" => { ":#{name}" => "String" } }
+      assert_equal JSON.generate(expected), JSON.generate(Tidemark::Shape.of(value.to_a.shuffle(random: random).to_h))
+    end
   end
 
   def test_an_array_lists_each_shape_once

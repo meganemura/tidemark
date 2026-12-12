@@ -16,6 +16,10 @@ class WrapJob < ActiveJob::Base
   def perform(**options) = options["gift"]
 end
 
+class PackJob < ActiveJob::Base
+  def perform(options) = options
+end
+
 class OrdersController < ActionController::Base
   def remember
     cookies.signed["customer_7Q2K"] = "token"
@@ -45,6 +49,10 @@ module Visit
     BakeJob.perform_later(12)
     CleanJob.perform_later
     WrapJob.perform_later(**{ "gift" => true })
+    options = { gift: false }
+    PackJob.perform_later(options)
+    Rails.cache.write("order/12", options)
+    Rails.cache.read("order/12")
     Rails.cache.write("loaf/12", Loaf.new(flour: "rye", grams: 500))
     Rails.cache.read("loaf/12")
     Rails.cache.write("crumb/3", Crumb.new)

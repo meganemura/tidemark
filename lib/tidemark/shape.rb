@@ -19,8 +19,7 @@ module Tidemark
       when Array
         elements = value.map { |each| of(each, depth - 1) }.uniq
         { "Array" => elements.sort_by(&:to_s) }
-      when Hash
-        { "Hash" => value.to_h { |key, each| [key_name(key), of(each, depth - 1)] }.sort.to_h }
+      when Hash then hash_shape(value, depth)
       when ->(each) { record?(each) } then "#{value.class.name} record"
       when Struct, Data
         { value.class.name.to_s => value.to_h.to_h { |key, each| [key.to_s, of(each, depth - 1)] } }
@@ -29,6 +28,40 @@ module Tidemark
         return value.class.name.to_s if ivars.empty?
 
         { value.class.name.to_s => ivars.to_h { |name| [name.to_s, of(value.instance_variable_get(name), depth - 1)] } }
+      end
+    end
+
+    # A colon was the symbol prefix in older records. Keep the spelling
+    # of those keys and store literal strings starting with it separately.
+    # Even an empty second map distinguishes a symbol from a legacy entry
+    # that might have been written with a string, so keep preserves both.
+    # @rbs value: Hash[untyped, untyped]
+    # @rbs depth: Integer
+    # @rbs return: Hash[String, untyped]
+    def self.hash_shape(value, depth)
+      fields = {} #: Hash[String, untyped]
+      literals = {} #: Hash[String, untyped]
+      value.each do |key, each|
+        name = key_name(key)
+        target = key.is_a?(String) && name.start_with?(":") ? literals : fields
+        target[name] = of(each, depth - 1)
+      end
+      shape = { "Hash" => fields.sort.to_h }
+      shape["ColonStrings"] = literals.sort.to_h if literals.any? || fields.keys.any? { |name| name.start_with?(":") }
+      shape
+    end
+
+    # @rbs shape: untyped
+    # @rbs return: bool
+    def self.legacy_keys?(shape)
+      case shape
+      when Hash
+        fields = shape["Hash"]
+        return true if !shape.key?("ColonStrings") && fields.is_a?(Hash) && fields.keys.any? { |key| key.start_with?(":") }
+
+        shape.values.any? { |child| legacy_keys?(child) }
+      when Array then shape.any? { |child| legacy_keys?(child) }
+      else false
       end
     end
 
