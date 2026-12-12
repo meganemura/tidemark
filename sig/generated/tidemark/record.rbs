@@ -9,6 +9,22 @@
 # folder.
 module Tidemark
   module Record
+    self.@cache_coder: _CacheCoder?
+
+    self.@archive: Archive?
+
+    interface _CacheEntry
+      def value: () -> untyped
+
+      def expires_at: () -> Numeric?
+
+      def version: () -> untyped
+    end
+
+    interface _CacheCoder
+      def dump: (_CacheEntry) -> String
+    end
+
     # @rbs return: Archive
     def self.archive: () -> Archive
 
@@ -18,8 +34,8 @@ module Tidemark
 
     # The test store is often :null_store; production's store dumps with the
     # default coder of the app's cache format, so the record does too.
-    # @rbs return: untyped
-    def self.cache_coder: () -> untyped
+    # @rbs return: _CacheCoder
+    def self.cache_coder: () -> _CacheCoder
 
     # @rbs job: untyped
     # @rbs return: void

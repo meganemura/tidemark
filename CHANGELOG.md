@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - The signatures for `Check::Finding` and `Ledger::Change` now give the finding fields the type `String` and the change counts the type `Integer`.
+- `Record.cache_coder` now declares the `dump` method that produces a cache entry's bytes without requiring Rails signatures.
 
 - Hash shapes distinguish symbols from strings beginning with a colon. Record the current suite again when upgrading. The first `keep` replaces affected shapes and retains the retired examples for their usual lifetime.
 

@@ -14,6 +14,19 @@ require_relative "archive"
 # folder.
 module Tidemark
   module Record
+    # @rbs!
+    #   interface _CacheEntry
+    #     def value: () -> untyped
+    #     def expires_at: () -> Numeric?
+    #     def version: () -> untyped
+    #   end
+    #
+    #   interface _CacheCoder
+    #     def dump: (_CacheEntry) -> String
+    #   end
+    # @rbs self.@archive: Archive?
+    # @rbs self.@cache_coder: _CacheCoder?
+
     # @rbs return: Archive
     def self.archive
       @archive ||= Archive.new(ENV.fetch("TIDEMARK_RECORD"))
@@ -29,7 +42,7 @@ module Tidemark
 
     # The test store is often :null_store; production's store dumps with the
     # default coder of the app's cache format, so the record does too.
-    # @rbs return: untyped
+    # @rbs return: _CacheCoder
     def self.cache_coder
       @cache_coder ||= ActiveSupport::Cache::Store.new.instance_variable_get(:@coder)
     end
@@ -133,16 +146,18 @@ module Tidemark
         # Keep the original even when it is false.
         value = options.is_a?(Hash) ? options.fetch(:value) { options["value"] } : options
         outer = !Thread.current[:tidemark_in_jar]
-        Thread.current[:tidemark_in_jar] = true
-        super
-      ensure
-        if outer
-          Thread.current[:tidemark_in_jar] = false
-          # The jar still holds the Ruby value. Rack sends plain cookies
-          # as text, joining array elements with & between escaped parts.
-          raw = Record.root_jar(self)[name.to_s]
-          raw = raw.map(&:to_s).join("&") if raw.is_a?(Array)
-          Record.cookie(self, name.to_s, value, raw&.to_s)
+        begin
+          Thread.current[:tidemark_in_jar] = true
+          super
+        ensure
+          if outer
+            Thread.current[:tidemark_in_jar] = false
+            # The jar still holds the Ruby value. Rack sends plain cookies
+            # as text, joining array elements with & between escaped parts.
+            raw = Record.root_jar(self)[name.to_s]
+            raw = raw.map(&:to_s).join("&") if raw.is_a?(Array)
+            Record.cookie(self, name.to_s, value, raw&.to_s)
+          end
         end
       end
 

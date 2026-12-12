@@ -6,6 +6,23 @@
 module Tidemark::Record::CacheWrites : ActiveSupport::Cache::Store
 end
 
+# A write can reach either a plain jar or a signed or encrypted one.
+# All three supply the same pair of methods to super.
+interface _CookieAccess
+  def []: (untyped) -> untyped
+  def []=: (untyped, untyped) -> untyped
+end
+
+module Tidemark::Record::JarWrites : _CookieAccess
+end
+
+interface _GlobalIDLookup
+  def locate: (untyped, ?Hash[Symbol, untyped]) -> untyped
+end
+
+module Tidemark::StandIns::Locate : _GlobalIDLookup
+end
+
 class Hash[unchecked out K, unchecked out V]
   def self.ruby2_keywords_hash?: (Hash[untyped, untyped]) -> bool
 end
@@ -86,6 +103,8 @@ module ActiveSupport
     class Entry
       def initialize: (untyped, **untyped) -> void
       def value: () -> untyped
+      def expires_at: () -> Numeric?
+      def version: () -> untyped
     end
   end
 end
