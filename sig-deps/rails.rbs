@@ -1,5 +1,11 @@
 # The parts of Rails, Rack and GlobalID that lib/ calls. tidemark runs inside
 # the app's own Rails, so these are stubs for the check, not shipped types.
+
+# CacheWrites is prepended to the app's cache store. Its implementation
+# needs the store's private helpers, but consumers need no Rails stubs.
+module Tidemark::Record::CacheWrites : ActiveSupport::Cache::Store
+end
+
 class Hash[unchecked out K, unchecked out V]
   def self.ruby2_keywords_hash?: (Hash[untyped, untyped]) -> bool
 end

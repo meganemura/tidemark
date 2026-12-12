@@ -100,7 +100,6 @@ module Tidemark
       end
     end
 
-    # @rbs module-self ActiveSupport::Cache::Store
     module CacheWrites
       # @rbs name: untyped
       # @rbs value: untyped

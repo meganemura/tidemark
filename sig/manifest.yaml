@@ -1,0 +1,3 @@
+# Ledger#keep takes the current date from its caller.
+dependencies:
+  - name: date

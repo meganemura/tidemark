@@ -54,8 +54,7 @@ module Tidemark
     # @rbs return: void
     def self.recurring: (String path) -> void
 
-    # @rbs module-self ActiveSupport::Cache::Store
-    module CacheWrites : ActiveSupport::Cache::Store
+    module CacheWrites
       # @rbs name: untyped
       # @rbs value: untyped
       # @rbs options: Hash[Symbol, untyped]?

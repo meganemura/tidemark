@@ -37,6 +37,10 @@ jobs:
           bundler-cache: true
       - run: bundle exec rbs-inline --output=sig/generated lib
       - run: git add --intent-to-add sig && git diff --exit-code sig
+      - name: Validate the gem's signatures without the development Rails stubs
+        run: |
+          bundle exec ruby -e 'abort "missing RBS manifest" unless Gem.loaded_specs.fetch("tidemark").files.include?("sig/manifest.yaml")'
+          bundle exec rbs -r tidemark validate
       - run: bundle exec steep check
       # A file Steep cannot type check at all gets no diagnostic, so `steep
       # check` passes (soutaro/steep#2356). `steep stats` marks it as error.
