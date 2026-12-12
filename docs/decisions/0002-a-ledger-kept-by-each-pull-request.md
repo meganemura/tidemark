@@ -4,7 +4,7 @@
 
 Decision 1 compares two versions: the base branch is recorded again for each check.
 That finds what the last version wrote, not what versions before it wrote. A job scheduled a week ago, a cache entry with no expiry, or a permanent cookie can come from any older version still.
-The owner had built a fixed record of Sidekiq arguments by hand before, and met Marshal cache entries that a later version could not load: the past has to be remembered, not recomputed.
+A fixed record of job arguments written by hand, and Marshal cache entries a later version cannot load, are the same lesson: the past has to be remembered, not recomputed.
 
 ## Decision
 
