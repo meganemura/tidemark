@@ -7,17 +7,21 @@
 # runs inside the booted app (`bin/rails runner`).
 module Tidemark
   class Check
+    @current: Array[Hash[String, untyped]]
+
+    @written: Array[Hash[String, untyped]]
+
     class Finding < Data
-      attr_reader verdict(): untyped
+      attr_reader verdict(): String
 
-      attr_reader kind(): untyped
+      attr_reader kind(): String
 
-      attr_reader name(): untyped
+      attr_reader name(): String
 
-      attr_reader detail(): untyped
+      attr_reader detail(): String
 
-      def self.new: (untyped verdict, untyped kind, untyped name, untyped detail) -> instance
-                  | (verdict: untyped, kind: untyped, name: untyped, detail: untyped) -> instance
+      def self.new: (String verdict, String kind, String name, String detail) -> instance
+                  | (verdict: String, kind: String, name: String, detail: String) -> instance
 
       def self.members: () -> [ :verdict, :kind, :name, :detail ]
 

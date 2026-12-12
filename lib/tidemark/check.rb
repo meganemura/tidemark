@@ -14,7 +14,15 @@ require_relative "stand_ins"
 # runs inside the booted app (`bin/rails runner`).
 module Tidemark
   class Check
-    Finding = Data.define(:verdict, :kind, :name, :detail)
+    # @rbs @written: Array[Hash[String, untyped]]
+    # @rbs @current: Array[Hash[String, untyped]]
+
+    Finding = Data.define(
+      :verdict, #: String
+      :kind, #: String
+      :name, #: String
+      :detail #: String
+    )
 
     # Ordered from what hurts a person most.
     VERDICTS = %w[broken changed miss unread ok].freeze #: Array[String]

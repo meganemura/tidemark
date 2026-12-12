@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The signatures for `Check::Finding` now give its four fields and constructor arguments the type `String`.
+
 - Hash shapes distinguish symbols from strings beginning with a colon. Record the current suite again when upgrading. The first `keep` replaces affected shapes and retains the retired examples for their usual lifetime.
 
 - Plain cookies now record the text that Rails reads on the next request. A plain `false` in an older recording no longer looks like a signed cookie.
