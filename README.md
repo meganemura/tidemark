@@ -6,7 +6,7 @@ tidemark keeps what each version of a Rails app writes, and checks that the next
 The invented bakery app in `test/fixtures/bakery`, its next version reading what its last version wrote:
 
 ```text
-$ tidemark check .tidemark/base .tidemark/head
+$ tidemark check ../base/tmp/tidemark tmp/tidemark
 broken   cache   loaf/*                                   reading the entry raises TypeError: struct Loaf not compatible (struct size differs)
 broken   job     BakeJob                                  perform does not take these arguments: keyword oven: missing
 broken   job     CleanJob                                 no job class CleanJob: the job fails on every attempt
@@ -52,25 +52,44 @@ gem "tidemark", group: :test, require: false
 require "tidemark/record" if ENV["TIDEMARK_RECORD"]
 ```
 
-Record each version with its own suite, then check both ways:
+### The ledger, updated by each pull request
+
+`.tidemark/` in the repository is the ledger: every shape the app has written, one file per shape.
+Each pull request records its own test run, checks every shape in the ledger with its code, and keeps its run in the ledger:
+
+```sh
+TIDEMARK_RECORD=tmp/tidemark bin/rails test
+tidemark check .tidemark tmp/tidemark   # this version reads every shape the app wrote before
+tidemark keep tmp/tidemark              # then commit .tidemark/ with the pull request
+```
+
+In CI, `tidemark keep tmp/tidemark --frozen` fails when the pull request did not commit its ledger.
+
+A shape the suite stops writing is not removed. `keep` marks it retired, and the check still reads it, because the code already deployed may have written it.
+It is removed when its lifetime has passed since it was retired: 30 days for a job, 14 days for a cache entry (or its `expires_in`, when shorter), 400 days for a cookie (the longest a browser keeps one).
+`--lifetime job=7,cache=1,cookie=30` sets other days.
+To stop reading a shape on purpose, delete its file in the pull request, where a reviewer sees it.
+
+The ledger moves with pull requests, not with deploys: a shape that a merged pull request wrote and the next one removed, before any deploy, is still checked. That is the price of a ledger that needs no deploy hook.
+
+The ledger keeps a signed or encrypted cookie before it is signed, and the check signs it again with its own app's secret, so a ledger made on one machine reads on another.
+
+### The old version reads what the new version writes
+
+During a deploy, an old process can pick up a job or a cookie that a new process wrote.
+Check that with the base version's code:
 
 ```sh
 git worktree add ../base origin/main
-(cd ../base && TIDEMARK_RECORD=$PWD/../head/.tidemark/base bin/rails test)
-TIDEMARK_RECORD=.tidemark/head bin/rails test
-
-tidemark check .tidemark/base .tidemark/head                  # the new code reads what the old code wrote
-(cd ../base && tidemark check ../head/.tidemark/head ../head/.tidemark/base)  # the old code reads what the new code writes
+(cd ../base && tidemark check ../head/tmp/tidemark)
 ```
 
-The second folder is optional. With it, tidemark compares shapes and knows which keys and cookies the reading version reads.
-Signed and encrypted cookies need the same `secret_key_base` in both checkouts, as production has. In test, copy `tmp/local_secret.txt`.
+The second folder of `check` is optional. With it, tidemark compares shapes and knows which keys and cookies the reading version reads.
 
 ## Limits
 
 - A write that no test makes is not recorded.
 - Native Sidekiq jobs (`include Sidekiq::Job`) are not recorded yet.
 - The cache is read with the default coder of the app's cache format. A store configured with its own coder is not read with that coder yet.
-- tidemark compares two versions. It does not yet keep the records of older versions for as long as jobs, cache entries and cookies live.
 
 [日本語](README.ja.md)

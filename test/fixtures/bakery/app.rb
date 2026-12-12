@@ -9,7 +9,8 @@ class Bakery < Rails::Application
   config.root = __dir__
   config.eager_load = false
   config.logger = Logger.new(nil)
-  config.secret_key_base = "bakery" * 16
+  # Each machine has its own test secret; the ledger must read on all of them.
+  config.secret_key_base = ENV.fetch("BAKERY_SECRET", "bakery" * 16)
   config.active_job.queue_adapter = :test
   config.cache_store = :null_store
   config.hosts.clear

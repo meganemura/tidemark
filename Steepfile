@@ -5,7 +5,7 @@ target :lib do
   signature "sig", "sig-deps"
   check "lib"
   ignore "lib/tidemark/runner.rb"
-  library "json", "digest", "fileutils", "base64", "yaml", "erb"
+  library "json", "digest", "fileutils", "base64", "yaml", "erb", "date"
 
   configure_code_diagnostics do |hash|
     hash[Steep::Diagnostic::Ruby::UnexpectedError] = :error

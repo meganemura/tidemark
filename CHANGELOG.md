@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- `tidemark keep RUN` keeps a test run in the ledger, `.tidemark/`, one file per shape. A shape the suite stops writing is retired and still checked until its lifetime passes (30 days for a job, 14 for a cache entry or its `expires_in`, 400 for a cookie); `--lifetime` sets other days, and `--frozen` fails when the ledger is not up to date.
+- `tidemark check` reads a ledger as well as a run, and says since when a retired shape is no longer written.
+- A signed or encrypted cookie is kept before signing and signed again by the check, so a record made with one machine's test secret reads with another's.
+
 ## [0.1.0] - 2026-12-11
 
 - Record the job payloads, cache entries and cookies a Rails app writes during its test suite, with the recurring jobs in `config/recurring.yml`.

@@ -3,18 +3,52 @@
 
 # Usage, from the root of a Rails app:
 #   tidemark check WRITTEN [CURRENT] [--json] [--environment ENV]
-# WRITTEN is a folder another version recorded; CURRENT is this version's own
-# record, which lets the check compare shapes and see what is still read.
-# The check boots the app, so it runs through the app's own bin/rails.
-command, *args = ARGV
-unless command == "check" && !args.empty?
-  warn "usage: tidemark check WRITTEN [CURRENT] [--json] [--environment ENV]"
-  exit 2
+#   tidemark keep RUN [--into .tidemark] [--frozen] [--today YYYY-MM-DD] [--lifetime job=30,cache=14,cookie=400]
+# check reads WRITTEN (a ledger, or a folder another version recorded) with
+# this version; CURRENT is this version's own record, which lets the check
+# compare shapes and see what is still read. It boots the app, so it runs
+# through the app's own bin/rails.
+# keep brings the ledger up to date with a test run. It never boots the app.
+USAGE = <<~TEXT
+  usage: tidemark check WRITTEN [CURRENT] [--json] [--environment ENV]
+         tidemark keep RUN [--into .tidemark] [--frozen] [--today YYYY-MM-DD] [--lifetime job=30,cache=14,cookie=400]
+TEXT
+
+# @rbs args: Array[String]
+# @rbs name: String
+# @rbs return: String?
+def option(args, name)
+  at = args.index(name) or return
+  value = args.fetch(at + 1) { abort USAGE }
+  args.slice!(at, 2)
+  value
 end
 
-environment = "test"
-if (at = args.index("--environment"))
-  environment = args.fetch(at + 1)
-  args.slice!(at, 2)
+command, *args = ARGV
+case command
+when "check"
+  abort USAGE if args.empty?
+  environment = option(args, "--environment") || "test"
+  exec("bin/rails", "runner", "-e", environment, File.expand_path("../lib/tidemark/runner.rb", __dir__), *args)
+when "keep"
+  require_relative "../lib/tidemark/ledger"
+  frozen = args.delete("--frozen")
+  into = option(args, "--into") || ".tidemark"
+  today = option(args, "--today")&.then { Date.iso8601(_1) } || Date.today
+  lifetimes = option(args, "--lifetime").to_s.split(",").to_h do |pair|
+    kind, days = pair.split("=", 2)
+    abort USAGE unless Tidemark::Ledger::KINDS.include?(kind) && days.to_s.match?(/\A\d+\z/)
+    [kind, Integer(days)]
+  end
+  abort USAGE unless args.size == 1
+
+  change = Tidemark::Ledger.new(into, lifetimes:).keep(Tidemark::Archive.new(args.first), today:, dry: !!frozen)
+  puts "#{into}: #{change.added} added, #{change.retired} retired, #{change.back} written again, #{change.dropped} past their lifetime"
+  if frozen && change.to_h.values.any?(&:positive?)
+    warn "#{into} is not up to date with this run: run tidemark keep without --frozen and commit #{into}"
+    exit 1
+  end
+else
+  warn USAGE
+  exit 2
 end
-exec("bin/rails", "runner", "-e", environment, File.expand_path("../lib/tidemark/runner.rb", __dir__), *args)

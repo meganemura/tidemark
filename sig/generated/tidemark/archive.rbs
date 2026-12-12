@@ -15,6 +15,7 @@ module Tidemark
     # @rbs return: void
     def add: (Hash[String, untyped] record) -> void
 
+    # Reads a test run's JSON lines and a ledger's one file per shape alike.
     # @rbs return: Array[Hash[String, untyped]]
     def records: () -> Array[Hash[String, untyped]]
   end

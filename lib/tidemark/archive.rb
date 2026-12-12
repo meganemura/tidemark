@@ -29,10 +29,12 @@ module Tidemark
       File.open(File.join(@folder, "#{record.fetch("kind")}-#{Process.pid}.jsonl"), "a") { |file| file.puts(JSON.generate(record)) }
     end
 
+    # Reads a test run's JSON lines and a ledger's one file per shape alike.
     # @rbs return: Array[Hash[String, untyped]]
     def records
       lines = Dir.glob(File.join(@folder, "*.jsonl")).sort.flat_map { |path| File.readlines(path, chomp: true) }
-      unique = lines.map { |line| JSON.parse(line) }.uniq { |record| record.except("payload", "raw", "key") }
+      kept = Dir.glob(File.join(@folder, "*", "*.json")).sort.map { |path| File.read(path) }
+      unique = (lines + kept).map { |text| JSON.parse(text) }.uniq { |record| record.except("payload", "raw", "key", "since", "retired") }
       unique.sort_by { |record| [record["kind"], record["name"].to_s, JSON.generate(record["shape"])] }
     end
   end

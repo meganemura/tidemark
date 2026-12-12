@@ -33,15 +33,27 @@ module Tidemark
     # @rbs return: Array[Finding]
     def findings
       @written.filter_map do |record|
-        case record["kind"]
-        when "job" then job(record)
-        when "cache" then cache(record)
-        when "cookie" then cookie(record)
-        end
+        finding = case record["kind"]
+                  when "job" then job(record)
+                  when "cache" then cache(record)
+                  when "cookie" then cookie(record)
+                  end
+        finding && retired(record, finding)
       end.sort_by { |finding| [VERDICTS.index(finding.verdict), finding.kind, finding.name] }
     end
 
     private
+
+    # A retired shape is one the code stopped writing; the date tells the
+    # reader whether the deploy that stopped it is long past.
+    # @rbs record: Hash[String, untyped]
+    # @rbs finding: Finding
+    # @rbs return: Finding
+    def retired(record, finding)
+      return finding unless record["retired"] && finding.verdict != "ok"
+
+      finding.with(detail: "#{finding.detail} (no longer written since #{record["retired"]})")
+    end
 
     # @rbs record: Hash[String, untyped]
     # @rbs return: Finding
@@ -110,7 +122,8 @@ module Tidemark
     # @rbs return: Finding
     def read_cookie(record, found)
       key = record.fetch("key")
-      env = Rails.application.env_config.merge(Rack::MockRequest.env_for("/", "HTTP_COOKIE" => "#{key}=#{Rack::Utils.escape(record.fetch("raw"))}"))
+      raw = record["raw"] || signed_again(record)
+      env = Rails.application.env_config.merge(Rack::MockRequest.env_for("/", "HTTP_COOKIE" => "#{key}=#{Rack::Utils.escape(raw)}"))
       jar = ActionDispatch::Request.new(env).cookie_jar
       value = case record["jar"]
               when "signed" then jar.signed[key]
@@ -126,6 +139,22 @@ module Tidemark
       found.("ok", "the cookie reads with the shape this version writes")
     rescue StandardError => error
       found.("broken", "reading the cookie raises #{error.class}: #{error.message}")
+    end
+
+    # Signs or encrypts the kept serializer output the way this app's jar
+    # would, with this app's secret and the cookie's purpose.
+    # @rbs record: Hash[String, untyped]
+    # @rbs return: String
+    def signed_again(record)
+      key = record.fetch("key")
+      request = ActionDispatch::Request.new(Rails.application.env_config.merge(Rack::MockRequest.env_for("/")))
+      dumped = Base64.strict_decode64(record.fetch("dumped"))
+      metadata = request.use_cookies_with_metadata ? { purpose: "cookie.#{key}" } : {} #: Hash[Symbol, String]
+      if record["jar"] == "encrypted"
+        request.cookie_jar.encrypted.instance_variable_get(:@encryptor).encrypt_and_sign(dumped, **metadata)
+      else
+        request.cookie_jar.signed.instance_variable_get(:@verifier).generate(dumped, **metadata)
+      end
     end
 
     # @rbs record: Hash[String, untyped]

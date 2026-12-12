@@ -12,7 +12,8 @@ The design records are in `docs/decisions/`. Read them before you change the sha
 ## Layout
 
 - `lib/tidemark/record.rb` is loaded by the app's test helper. It watches `enqueue.active_job`, `ActiveSupport::Cache::Store#write`, and the cookie jars, and reads `config/recurring.yml`. It never changes a return value and never raises into the app.
-- `lib/tidemark/archive.rb` keeps a record as JSON lines in a folder, one file per process.
+- `lib/tidemark/archive.rb` keeps a test run's record as JSON lines in a folder, one file per process, and reads a run or a ledger.
+- `lib/tidemark/ledger.rb` is `.tidemark/`, the ledger each pull request brings up to date (`tidemark keep`): one file per shape, retired when the suite stops writing it, removed when its lifetime has passed.
 - `lib/tidemark/shape.rb` describes a value by its classes and names, never by its content.
 - `lib/tidemark/check.rb` reads a record inside the booted app. `signature.rb` says whether `perform` takes the arguments without calling it. `stand_ins.rb` lets a job's arguments load when the rows they name are not in the database.
 - `lib/tidemark/runner.rb` is the check's output under `bin/rails runner`, and `exe/tidemark` starts it.

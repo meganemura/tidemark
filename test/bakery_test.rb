@@ -40,6 +40,24 @@ class BakeryTest < Minitest::Test
     refute_match(/rye|dark|token/, JSON.generate(shapes))
   end
 
+  def test_the_ledger_keeps_what_the_old_version_wrote_after_the_new_version_stops_writing_it
+    ledger = File.join(Dir.mktmpdir("tidemark-ledger"), ".tidemark")
+    keep = ->(version, day) { run_command("keep", records.fetch(version), "--into", ledger, "--today", day) }
+    assert_equal "#{ledger}: 6 added, 0 retired, 0 written again, 0 past their lifetime\n", keep.call("base", "2026-12-01")
+    assert_equal "#{ledger}: 4 added, 6 retired, 0 written again, 0 past their lifetime\n", keep.call("head", "2026-12-02")
+
+    findings = check("head", ledger, records.fetch("head"), env: { "BAKERY_SECRET" => "another machine" * 4 })
+    assert_equal ["ok"] * 4, findings.select { |finding| finding.first == "ok" }.map(&:first)
+    assert_equal [
+      ["broken", "cache", "loaf/*", "reading the entry raises TypeError: struct Loaf not compatible (struct size differs) (no longer written since 2026-12-02)"],
+      ["broken", "job", "BakeJob", "perform does not take these arguments: keyword oven: missing (no longer written since 2026-12-02)"],
+      ["broken", "job", "CleanJob", "no job class CleanJob: the job fails on every attempt (no longer written since 2026-12-02)"],
+      ["changed", "cookie", "customer_*", "the cookie reads, but this version writes {\"Hash\":{\"since\":\"Integer\",\"token\":\"String\"}}, not \"String\" (no longer written since 2026-12-02)"],
+      ["miss", "cache", "crumb/*", "the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy (no longer written since 2026-12-02)"],
+      ["unread", "cookie", "theme", "this version never reads this cookie (no longer written since 2026-12-02)"]
+    ], findings.reject { |finding| finding.first == "ok" }
+  end
+
   private
 
   # One recording per version for the whole class: each boots Rails.
@@ -57,8 +75,14 @@ class BakeryTest < Minitest::Test
     end
   end
 
-  def check(version, written, current)
-    run_ruby(version, "check.rb", written, current).lines.map { |line| JSON.parse(line).values_at("verdict", "kind", "name", "detail") }
+  def check(version, written, current, env: {})
+    run_ruby(version, "check.rb", written, current, env:).lines.map { |line| JSON.parse(line).values_at("verdict", "kind", "name", "detail") }
+  end
+
+  def run_command(*args)
+    out, err, status = Open3.capture3(RbConfig.ruby, File.expand_path("../exe/tidemark", __dir__), *args)
+    assert status.success?, err
+    out
   end
 
   def run_ruby(version, script, *args, env: {})

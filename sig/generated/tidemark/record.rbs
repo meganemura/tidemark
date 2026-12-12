@@ -31,12 +31,15 @@ module Tidemark
     # @rbs return: void
     def self.cache: (String key, untyped value, Hash[Symbol, untyped] options) -> void
 
-    # @rbs jar: String
+    # A signed or encrypted cookie is kept as the cookie serializer's output,
+    # before signing: the check signs it again with its own app's secret, so a
+    # ledger made on one machine reads on another, whose test secret differs.
+    # @rbs jar: untyped
     # @rbs name: String
     # @rbs value: untyped
     # @rbs raw: String?
     # @rbs return: void
-    def self.cookie: (String jar, String name, untyped value, String? raw) -> void
+    def self.cookie: (untyped jar, String name, untyped value, String? raw) -> void
 
     # @rbs store: String
     # @rbs name: String

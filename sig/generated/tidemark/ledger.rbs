@@ -1,0 +1,75 @@
+# Generated from lib/tidemark/ledger.rb with RBS::Inline
+
+# Responsibility: the record of every shape the app has written and may still
+# find in a store, kept in the repository (`.tidemark/`) and brought up to
+# date by each pull request from that pull request's own test run.
+# A shape the suite no longer writes is retired, not removed: jobs, cache
+# entries and cookies written by the code already deployed stay until their
+# lifetime passes.
+# Boundary: it reads and writes files only; it never boots the app.
+module Tidemark
+  class Ledger
+    # Days a written thing can stay after the code stops writing it.
+    # A job: retries and scheduled runs. A cache entry: Solid Cache's default
+    # max_age, unless the entry says a shorter expires_in. A cookie: browsers
+    # cap a cookie's life at 400 days.
+    LIFETIMES: Hash[String, Integer]
+
+    KINDS: Array[String]
+
+    class Change < Data
+      attr_reader added(): untyped
+
+      attr_reader retired(): untyped
+
+      attr_reader back(): untyped
+
+      attr_reader dropped(): untyped
+
+      def self.new: (untyped added, untyped retired, untyped back, untyped dropped) -> instance
+                  | (added: untyped, retired: untyped, back: untyped, dropped: untyped) -> instance
+
+      def self.members: () -> [ :added, :retired, :back, :dropped ]
+
+      def members: () -> [ :added, :retired, :back, :dropped ]
+    end
+
+    # @rbs folder: String
+    # @rbs lifetimes: Hash[String, Integer]
+    def initialize: (String folder, ?lifetimes: Hash[String, Integer]) -> untyped
+
+    # @rbs record: Hash[String, untyped]
+    # @rbs return: String
+    def self.identity: (Hash[String, untyped] record) -> String
+
+    # Brings the ledger up to date with one test run. With dry, it writes
+    # nothing and only says what would change.
+    # @rbs run: Archive
+    # @rbs today: Date
+    # @rbs dry: bool
+    # @rbs return: Change
+    def keep: (Archive run, ?today: Date, ?dry: bool) -> Change
+
+    # @rbs return: Hash[String, Hash[String, untyped]]
+    def entries: () -> Hash[String, Hash[String, untyped]]
+
+    private
+
+    # A cache entry with a shorter expires_in is gone sooner.
+    # @rbs entry: Hash[String, untyped]
+    # @rbs return: Integer
+    def lifetime: (Hash[String, untyped] entry) -> Integer
+
+    # @rbs kind: String
+    # @rbs id: String
+    # @rbs return: String
+    def path: (String kind, String id) -> String
+
+    # One file per shape, so two pull requests that each add a shape do not
+    # touch the same file.
+    # @rbs id: String
+    # @rbs entry: Hash[String, untyped]
+    # @rbs return: void
+    def write: (String id, Hash[String, untyped] entry) -> void
+  end
+end

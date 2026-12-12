@@ -11,7 +11,7 @@ end
 
 module Rack
   class MockRequest
-    def self.env_for: (String, Hash[String, untyped]) -> Hash[String, untyped]
+    def self.env_for: (String, ?Hash[String, untyped]) -> Hash[String, untyped]
   end
 
   module Utils
@@ -88,6 +88,7 @@ module ActionDispatch
   class Request
     def initialize: (Hash[String, untyped]) -> void
     def cookie_jar: () -> untyped
+    def use_cookies_with_metadata: () -> bool
   end
 
   class Cookies

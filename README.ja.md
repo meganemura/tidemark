@@ -8,7 +8,7 @@ tidemark は、Rails アプリの版ごとに書いたものを残し、次の�
 `test/fixtures/bakery` の架空のパン屋アプリで、次の版が前の版の書いたものを読んだ結果です。
 
 ```text
-$ tidemark check .tidemark/base .tidemark/head
+$ tidemark check ../base/tmp/tidemark tmp/tidemark
 broken   cache   loaf/*                                   reading the entry raises TypeError: struct Loaf not compatible (struct size differs)
 broken   job     BakeJob                                  perform does not take these arguments: keyword oven: missing
 broken   job     CleanJob                                 no job class CleanJob: the job fails on every attempt
@@ -56,25 +56,53 @@ gem "tidemark", group: :test, require: false
 require "tidemark/record" if ENV["TIDEMARK_RECORD"]
 ```
 
-それぞれの版を自分のテストで記録し、両向きで確かめます。
+### PR ごとに更新する台帳
+
+リポジトリの `.tidemark/` が台帳です。
+アプリがこれまでに書いたすべての形を、形ごとに 1 ファイルで持ちます。
+PR ごとに、自分のテストを記録し、台帳のすべての形を自分のコードで読み、記録を台帳に足します。
+
+```sh
+TIDEMARK_RECORD=tmp/tidemark bin/rails test
+tidemark check .tidemark tmp/tidemark   # この版が、アプリが前に書いたすべての形を読む
+tidemark keep tmp/tidemark              # .tidemark/ を PR に含めてコミットする
+```
+
+CI では `tidemark keep tmp/tidemark --frozen` を使います。
+PR が台帳をコミットしていないと失敗します。
+
+テストが書かなくなった形は消しません。
+`keep` は引退の印を付け、check はそのあとも読みます。
+すでにデプロイしたコードが書いたかもしれないからです。
+引退してから寿命が過ぎると消します。
+寿命はジョブが 30 日、キャッシュが 14 日(`expires_in` のほうが短ければそちら)、クッキーが 400 日(ブラウザーが残す最長)です。
+`--lifetime job=7,cache=1,cookie=30` で日数を変えられます。
+わざと読むのをやめる形は、PR でそのファイルを消します。
+レビューする人に見えるようにするためです。
+
+台帳はデプロイでなく PR で進みます。
+デプロイの前に、ある PR が書いて次の PR がやめた形も確かめます。
+デプロイの仕組みに手を入れずに済む代わりの、余分な検出です。
+
+署名・暗号化したクッキーは、署名する前の形で台帳に残します。
+check は自分のアプリの秘密鍵で署名し直します。
+そのため、ある機械で作った台帳を別の機械でも読めます。
+
+### 古い版が新しい版の書いたものを読む
+
+デプロイの間は、古いプロセスが新しいプロセスの書いたジョブやクッキーを読むことがあります。
+前の版のコードで確かめます。
 
 ```sh
 git worktree add ../base origin/main
-(cd ../base && TIDEMARK_RECORD=$PWD/../head/.tidemark/base bin/rails test)
-TIDEMARK_RECORD=.tidemark/head bin/rails test
-
-tidemark check .tidemark/base .tidemark/head                  # 新しいコードが、古いコードの書いたものを読む
-(cd ../base && tidemark check ../head/.tidemark/head ../head/.tidemark/base)  # 古いコードが、新しいコードの書いたものを読む
+(cd ../base && tidemark check ../head/tmp/tidemark)
 ```
 
-2 つ目のフォルダーは省けます。
+`check` の 2 つ目のフォルダーは省けます。
 渡すと、形を比べ、読む側の版が読むキーとクッキーが分かります。
-署名・暗号化したクッキーには、本番と同じく、両方のチェックアウトで同じ `secret_key_base` が要ります。
-テストでは `tmp/local_secret.txt` を写してください。
 
 ## できないこと
 
 - テストが書かないものは記録されません。
 - Sidekiq の素のジョブ(`include Sidekiq::Job`)はまだ記録しません。
 - キャッシュはアプリのキャッシュ形式の既定の coder で読みます。store に独自の coder を設定していても、まだその coder では読みません。
-- tidemark は 2 つの版を比べます。ジョブ・キャッシュ・クッキーが生きている間、さらに古い版の記録まで残すことはまだしません。

@@ -51,7 +51,10 @@ module Tidemark
              "expires_in" => options[:expires_in]&.to_i, "raw" => Base64.strict_encode64(cache_coder.dump(entry)) })
     end
 
-    # @rbs jar: String
+    # A signed or encrypted cookie is kept as the cookie serializer's output,
+    # before signing: the check signs it again with its own app's secret, so a
+    # ledger made on one machine reads on another, whose test secret differs.
+    # @rbs jar: untyped
     # @rbs name: String
     # @rbs value: untyped
     # @rbs raw: String?
@@ -59,7 +62,13 @@ module Tidemark
     def self.cookie(jar, name, value, raw)
       return if raw.nil?
 
-      keep({ "kind" => "cookie", "name" => Shape.pattern(name), "key" => name, "jar" => jar, "shape" => Shape.of(value), "raw" => raw })
+      kind = jar_name(jar)
+      record = { "kind" => "cookie", "name" => Shape.pattern(name), "key" => name, "jar" => kind, "shape" => Shape.of(value) }
+      if kind == "plain"
+        keep(record.merge("raw" => raw))
+      else
+        keep(record.merge("dumped" => Base64.strict_encode64(jar.send(:serializer).dump(value))))
+      end
     end
 
     # @rbs store: String
@@ -128,7 +137,7 @@ module Tidemark
       ensure
         if outer
           Thread.current[:tidemark_in_jar] = false
-          Record.cookie(Record.jar_name(self), name.to_s, value, Record.root_jar(self)[name.to_s])
+          Record.cookie(self, name.to_s, value, Record.root_jar(self)[name.to_s])
         end
       end
 

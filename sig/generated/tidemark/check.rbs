@@ -40,6 +40,13 @@ module Tidemark
 
     private
 
+    # A retired shape is one the code stopped writing; the date tells the
+    # reader whether the deploy that stopped it is long past.
+    # @rbs record: Hash[String, untyped]
+    # @rbs finding: Finding
+    # @rbs return: Finding
+    def retired: (Hash[String, untyped] record, Finding finding) -> Finding
+
     # @rbs record: Hash[String, untyped]
     # @rbs return: Finding
     def job: (Hash[String, untyped] record) -> Finding
@@ -58,6 +65,12 @@ module Tidemark
     # @rbs found: ^(String, String) -> Finding
     # @rbs return: Finding
     def read_cookie: (Hash[String, untyped] record, ^(String, String) -> Finding found) -> Finding
+
+    # Signs or encrypts the kept serializer output the way this app's jar
+    # would, with this app's secret and the cookie's purpose.
+    # @rbs record: Hash[String, untyped]
+    # @rbs return: String
+    def signed_again: (Hash[String, untyped] record) -> String
 
     # @rbs record: Hash[String, untyped]
     # @rbs loaded: untyped
