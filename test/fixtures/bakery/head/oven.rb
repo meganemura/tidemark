@@ -23,6 +23,8 @@ class OrdersController < ActionController::Base
   end
 
   def greet
+    cookies.signed[:newsletter]
+    cookies.encrypted[:wholesale]
     render plain: cookies.signed["customer_7Q2K"]&.fetch("token").to_s
   end
 end

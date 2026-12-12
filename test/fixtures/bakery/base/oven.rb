@@ -19,11 +19,15 @@ end
 class OrdersController < ActionController::Base
   def remember
     cookies.signed["customer_7Q2K"] = "token"
+    cookies.signed[:newsletter] = { value: false }
+    cookies.encrypted[:wholesale] = { value: false }
     cookies["theme"] = "dark"
     head :ok
   end
 
   def greet
+    cookies.signed[:newsletter]
+    cookies.encrypted[:wholesale]
     render plain: cookies.signed["customer_7Q2K"].to_s
   end
 end

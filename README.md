@@ -14,7 +14,9 @@ broken   job     WrapJob                                  perform does not take 
 changed  cookie  customer_*                               the cookie reads, but this version writes {"Hash":{"since":"Integer","token":"String"}}, not "String"
 miss     cache   crumb/*                                  the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy
 unread   cookie  theme                                    this version never reads this cookie
-7 records: 4 broken, 1 changed, 1 miss, 1 unread
+ok       cookie  newsletter                               the cookie reads with the shape this version writes
+ok       cookie  wholesale                                the cookie reads with the shape this version writes
+9 records: 4 broken, 1 changed, 1 miss, 1 unread, 2 ok
 ```
 
 None of these fails in the tests of one version: each takes one version's write and the other version's read, as a deploy does.

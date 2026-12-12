@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Signed and encrypted cookies written with `value: false` now keep that value in the recording and no longer appear to be missing.
+
 - The job check distinguishes string keys from named keywords, ignores empty forwarded keywords when counting positional arguments, and checks whether `**nil` rejects a forwarded hash.
 
 - The gem's RBS loads the date library for `Ledger#keep` and can be used without Rails signatures.

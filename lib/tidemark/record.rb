@@ -129,7 +129,9 @@ module Tidemark
       # @rbs name: untyped
       # @rbs options: untyped
       def []=(name, options)
-        value = options.is_a?(Hash) ? (options[:value] || options["value"]) : options
+        # Rails replaces the value when it signs or encrypts the cookie.
+        # Keep the original even when it is false.
+        value = options.is_a?(Hash) ? options.fetch(:value) { options["value"] } : options
         outer = !Thread.current[:tidemark_in_jar]
         Thread.current[:tidemark_in_jar] = true
         super

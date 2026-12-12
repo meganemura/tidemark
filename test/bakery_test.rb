@@ -18,7 +18,9 @@ class BakeryTest < Minitest::Test
       ["broken", "job", "WrapJob", "perform does not take these arguments: unknown keyword \"gift\""],
       ["changed", "cookie", "customer_*", "the cookie reads, but this version writes {\"Hash\":{\"since\":\"Integer\",\"token\":\"String\"}}, not \"String\""],
       ["miss", "cache", "crumb/*", "the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy"],
-      ["unread", "cookie", "theme", "this version never reads this cookie"]
+      ["unread", "cookie", "theme", "this version never reads this cookie"],
+      ["ok", "cookie", "newsletter", "the cookie reads with the shape this version writes"],
+      ["ok", "cookie", "wholesale", "the cookie reads with the shape this version writes"]
     ], check("head", records.fetch("base"), records.fetch("head"))
   end
 
@@ -33,7 +35,7 @@ class BakeryTest < Minitest::Test
 
   def test_a_version_reads_everything_it_wrote_itself
     verdicts = check("base", records.fetch("base"), records.fetch("base")).map(&:first)
-    assert_equal ["ok"] * 7, verdicts
+    assert_equal ["ok"] * 9, verdicts
   end
 
   def test_a_record_keeps_no_value_in_its_shape
@@ -41,14 +43,21 @@ class BakeryTest < Minitest::Test
     refute_match(/rye|dark|token/, JSON.generate(shapes))
   end
 
+  def test_false_survives_signing_and_encryption
+    cookies = Tidemark::Archive.new(records.fetch("base")).records.select do |record|
+      record["kind"] == "cookie" && %w[newsletter wholesale].include?(record["name"])
+    end
+    assert_equal [["signed", "false"], ["encrypted", "false"]], cookies.map { |record| record.values_at("jar", "shape") }
+  end
+
   def test_the_ledger_keeps_what_the_old_version_wrote_after_the_new_version_stops_writing_it
     ledger = File.join(Dir.mktmpdir("tidemark-ledger"), ".tidemark")
     keep = ->(version, day) { run_command("keep", records.fetch(version), "--into", ledger, "--today", day) }
-    assert_equal "#{ledger}: 7 added, 0 retired, 0 written again, 0 past their lifetime\n", keep.call("base", "2026-12-01")
-    assert_equal "#{ledger}: 4 added, 7 retired, 0 written again, 0 past their lifetime\n", keep.call("head", "2026-12-02")
+    assert_equal "#{ledger}: 9 added, 0 retired, 0 written again, 0 past their lifetime\n", keep.call("base", "2026-12-01")
+    assert_equal "#{ledger}: 4 added, 9 retired, 0 written again, 0 past their lifetime\n", keep.call("head", "2026-12-02")
 
     findings = check("head", ledger, records.fetch("head"), env: { "BAKERY_SECRET" => "another machine" * 4 })
-    assert_equal ["ok"] * 4, findings.select { |finding| finding.first == "ok" }.map(&:first)
+    assert_equal ["ok"] * 6, findings.select { |finding| finding.first == "ok" }.map(&:first)
     assert_equal [
       ["broken", "cache", "loaf/*", "reading the entry raises TypeError: struct Loaf not compatible (struct size differs) (no longer written since 2026-12-02)"],
       ["broken", "job", "BakeJob", "perform does not take these arguments: keyword oven: missing (no longer written since 2026-12-02)"],
