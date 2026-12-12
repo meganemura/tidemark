@@ -6,6 +6,10 @@
 # Boundary: it knows nothing of Rails; a record is a plain Hash.
 module Tidemark
   class Archive
+    @folder: String
+
+    @seen: Hash[String, true]
+
     # @rbs folder: String
     def initialize: (String folder) -> untyped
 

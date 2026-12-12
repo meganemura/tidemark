@@ -10,6 +10,9 @@ require "fileutils"
 # Boundary: it knows nothing of Rails; a record is a plain Hash.
 module Tidemark
   class Archive
+    # @rbs @folder: String
+    # @rbs @seen: Hash[String, true]
+
     # @rbs folder: String
     def initialize(folder)
       @folder = folder

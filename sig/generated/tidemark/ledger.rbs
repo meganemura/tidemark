@@ -9,6 +9,10 @@
 # Boundary: it reads and writes files only; it never boots the app.
 module Tidemark
   class Ledger
+    @folder: String
+
+    @lifetimes: Hash[String, Integer]
+
     # Days a written thing can stay after the code stops writing it.
     # A job: retries and scheduled runs. A cache entry: Solid Cache's default
     # max_age, unless the entry says a shorter expires_in. A cookie: browsers
@@ -18,16 +22,16 @@ module Tidemark
     KINDS: Array[String]
 
     class Change < Data
-      attr_reader added(): untyped
+      attr_reader added(): Integer
 
-      attr_reader retired(): untyped
+      attr_reader retired(): Integer
 
-      attr_reader back(): untyped
+      attr_reader back(): Integer
 
-      attr_reader dropped(): untyped
+      attr_reader dropped(): Integer
 
-      def self.new: (untyped added, untyped retired, untyped back, untyped dropped) -> instance
-                  | (added: untyped, retired: untyped, back: untyped, dropped: untyped) -> instance
+      def self.new: (Integer added, Integer retired, Integer back, Integer dropped) -> instance
+                  | (added: Integer, retired: Integer, back: Integer, dropped: Integer) -> instance
 
       def self.members: () -> [ :added, :retired, :back, :dropped ]
 

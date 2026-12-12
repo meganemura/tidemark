@@ -15,6 +15,9 @@ require_relative "archive"
 # Boundary: it reads and writes files only; it never boots the app.
 module Tidemark
   class Ledger
+    # @rbs @folder: String
+    # @rbs @lifetimes: Hash[String, Integer]
+
     # Days a written thing can stay after the code stops writing it.
     # A job: retries and scheduled runs. A cache entry: Solid Cache's default
     # max_age, unless the entry says a shorter expires_in. A cookie: browsers
@@ -23,7 +26,12 @@ module Tidemark
 
     KINDS = LIFETIMES.keys.freeze #: Array[String]
 
-    Change = Data.define(:added, :retired, :back, :dropped)
+    Change = Data.define(
+      :added, #: Integer
+      :retired, #: Integer
+      :back, #: Integer
+      :dropped #: Integer
+    )
 
     # @rbs folder: String
     # @rbs lifetimes: Hash[String, Integer]

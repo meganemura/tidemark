@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- The signatures for `Check::Finding` now give its four fields and constructor arguments the type `String`.
+- The signatures for `Check::Finding` and `Ledger::Change` now give the finding fields the type `String` and the change counts the type `Integer`.
 
 - Hash shapes distinguish symbols from strings beginning with a colon. Record the current suite again when upgrading. The first `keep` replaces affected shapes and retains the retired examples for their usual lifetime.
 
