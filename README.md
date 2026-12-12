@@ -103,4 +103,6 @@ The second folder of `check` is optional. With it, tidemark compares shapes and 
 - Native Sidekiq jobs (`include Sidekiq::Job`) are not recorded yet.
 - The cache is read with the default coder of the app's cache format. A store configured with its own coder is not read with that coder yet.
 
-[日本語](README.ja.md)
+---
+
+[Japanese](README.ja.md)
