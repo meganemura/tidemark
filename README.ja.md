@@ -16,8 +16,9 @@ changed  cookie  customer_*                               the cookie reads, but 
 miss     cache   crumb/*                                  the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy
 unread   cookie  theme                                    this version never reads this cookie
 ok       cookie  newsletter                               the cookie reads with the shape this version writes
+ok       cookie  pickup                                   the cookie reads with the shape this version writes
 ok       cookie  wholesale                                the cookie reads with the shape this version writes
-9 records: 4 broken, 1 changed, 1 miss, 1 unread, 2 ok
+10 records: 4 broken, 1 changed, 1 miss, 1 unread, 3 ok
 ```
 
 どれも 1 つの版のテストの中では起きません。

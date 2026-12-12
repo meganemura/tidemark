@@ -20,6 +20,7 @@ class BakeryTest < Minitest::Test
       ["miss", "cache", "crumb/*", "the entry does not load (undefined class/module Crumb), so every old entry is computed again after the deploy"],
       ["unread", "cookie", "theme", "this version never reads this cookie"],
       ["ok", "cookie", "newsletter", "the cookie reads with the shape this version writes"],
+      ["ok", "cookie", "pickup", "the cookie reads with the shape this version writes"],
       ["ok", "cookie", "wholesale", "the cookie reads with the shape this version writes"]
     ], check("head", records.fetch("base"), records.fetch("head"))
   end
@@ -29,18 +30,33 @@ class BakeryTest < Minitest::Test
       ["broken", "cache", "loaf/*", "reading the entry raises TypeError: struct Loaf not compatible (struct size differs)"],
       ["broken", "job", "BakeJob", "perform does not take these arguments: it takes at most 1 positional, got 2"],
       ["broken", "job", "SweepJob", "no job class SweepJob: the job fails on every attempt"],
-      ["changed", "cookie", "customer_*", "the cookie reads, but this version writes \"String\", not {\"Hash\":{\"since\":\"Integer\",\"token\":\"String\"}}"]
+      ["changed", "cookie", "customer_*", "the cookie reads, but this version writes \"String\", not {\"Hash\":{\"since\":\"Integer\",\"token\":\"String\"}}"],
+      ["ok", "cookie", "pickup", "the cookie reads with the shape this version writes"]
     ], check("base", records.fetch("head"), records.fetch("base"))
   end
 
   def test_a_version_reads_everything_it_wrote_itself
     verdicts = check("base", records.fetch("base"), records.fetch("base")).map(&:first)
-    assert_equal ["ok"] * 9, verdicts
+    assert_equal ["ok"] * 10, verdicts
   end
 
   def test_a_record_keeps_no_value_in_its_shape
     shapes = Dir[File.join(records.fetch("base"), "*.jsonl")].flat_map { |path| File.readlines(path).map { |line| JSON.parse(line)["shape"] } }
     refute_match(/rye|dark|token/, JSON.generate(shapes))
+  end
+
+  def test_plain_cookies_keep_the_text_the_next_request_reads
+    { "base" => "false", "head" => "1" }.each do |version, text|
+      cookie = Tidemark::Archive.new(records.fetch(version)).records.find { |record| record["name"] == "pickup" && record["kind"] == "cookie" }
+      assert_equal ["String", text], cookie.values_at("shape", "raw")
+    end
+  end
+
+  def test_a_plain_false_recorded_by_an_older_version_is_read_as_text
+    Dir.mktmpdir do |folder|
+      Tidemark::Archive.new(folder).add({ "kind" => "cookie", "name" => "pickup", "key" => "pickup", "jar" => "plain", "shape" => "false", "raw" => false })
+      assert_equal ["ok"], check("head", folder, records.fetch("head")).map(&:first)
+    end
   end
 
   def test_false_survives_signing_and_encryption
@@ -53,11 +69,11 @@ class BakeryTest < Minitest::Test
   def test_the_ledger_keeps_what_the_old_version_wrote_after_the_new_version_stops_writing_it
     ledger = File.join(Dir.mktmpdir("tidemark-ledger"), ".tidemark")
     keep = ->(version, day) { run_command("keep", records.fetch(version), "--into", ledger, "--today", day) }
-    assert_equal "#{ledger}: 9 added, 0 retired, 0 written again, 0 past their lifetime\n", keep.call("base", "2026-12-01")
+    assert_equal "#{ledger}: 10 added, 0 retired, 0 written again, 0 past their lifetime\n", keep.call("base", "2026-12-01")
     assert_equal "#{ledger}: 4 added, 9 retired, 0 written again, 0 past their lifetime\n", keep.call("head", "2026-12-02")
 
     findings = check("head", ledger, records.fetch("head"), env: { "BAKERY_SECRET" => "another machine" * 4 })
-    assert_equal ["ok"] * 6, findings.select { |finding| finding.first == "ok" }.map(&:first)
+    assert_equal ["ok"] * 7, findings.select { |finding| finding.first == "ok" }.map(&:first)
     assert_equal [
       ["broken", "cache", "loaf/*", "reading the entry raises TypeError: struct Loaf not compatible (struct size differs) (no longer written since 2026-12-02)"],
       ["broken", "job", "BakeJob", "perform does not take these arguments: keyword oven: missing (no longer written since 2026-12-02)"],

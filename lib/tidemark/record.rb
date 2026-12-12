@@ -63,7 +63,7 @@ module Tidemark
       return if raw.nil?
 
       kind = jar_name(jar)
-      record = { "kind" => "cookie", "name" => Shape.pattern(name), "key" => name, "jar" => kind, "shape" => Shape.of(value) }
+      record = { "kind" => "cookie", "name" => Shape.pattern(name), "key" => name, "jar" => kind, "shape" => Shape.of(kind == "plain" ? raw : value) }
       if kind == "plain"
         keep(record.merge("raw" => raw))
       else
@@ -138,7 +138,11 @@ module Tidemark
       ensure
         if outer
           Thread.current[:tidemark_in_jar] = false
-          Record.cookie(self, name.to_s, value, Record.root_jar(self)[name.to_s])
+          # The jar still holds the Ruby value. Rack sends plain cookies
+          # as text, joining array elements with & between escaped parts.
+          raw = Record.root_jar(self)[name.to_s]
+          raw = raw.map(&:to_s).join("&") if raw.is_a?(Array)
+          Record.cookie(self, name.to_s, value, raw&.to_s)
         end
       end
 

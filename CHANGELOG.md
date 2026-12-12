@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Plain cookies now record the text that Rails reads on the next request. A plain `false` in an older recording no longer looks like a signed cookie.
+
 - Signed and encrypted cookies written with `value: false` now keep that value in the recording and no longer appear to be missing.
 
 - The job check distinguishes string keys from named keywords, ignores empty forwarded keywords when counting positional arguments, and checks whether `**nil` rejects a forwarded hash.

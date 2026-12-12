@@ -122,7 +122,8 @@ module Tidemark
     # @rbs return: Finding
     def read_cookie(record, found)
       key = record.fetch("key")
-      raw = record["raw"] || signed_again(record)
+      # Older recordings can hold a plain false rather than its text.
+      raw = record.fetch("raw") { signed_again(record) }.to_s
       env = Rails.application.env_config.merge(Rack::MockRequest.env_for("/", "HTTP_COOKIE" => "#{key}=#{Rack::Utils.escape(raw)}"))
       jar = ActionDispatch::Request.new(env).cookie_jar
       value = case record["jar"]
