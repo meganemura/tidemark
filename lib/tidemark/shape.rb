@@ -52,7 +52,7 @@ module Tidemark
     # @rbs name: String
     # @rbs return: String
     def self.pattern(name)
-      name.to_s.split(%r{([/:._\-])}).map { |part| part.match?(/\d/) || part.match?(/\A[A-Z0-9]{4,}\z/) ? "*" : part }.join
+      name.split(%r{([/:._\-])}).map { |part| part.match?(/\d/) || part.match?(/\A[A-Z0-9]{4,}\z/) ? "*" : part }.join
     end
   end
 end
