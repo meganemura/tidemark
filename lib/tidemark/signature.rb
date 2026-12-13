@@ -21,9 +21,9 @@ module Tidemark
       optional = params.count { |type, _| type == :opt }
       rest = params.any? { |type, _| type == :rest }
       if forwarded && !last.empty? && params.any? { |type, _| type == :nokey }
-        # With perform(*arguments), Ruby 3.3 enforces **nil even without
-        # a rest parameter. Ruby 3.4 and 4.0 pass a positional hash there.
-        return "no keywords accepted" if rest || RUBY_VERSION.start_with?("3.3.")
+        # With perform(*arguments), a rest parameter makes Ruby enforce
+        # **nil. Without one, Ruby passes the hash as a positional argument.
+        return "no keywords accepted" if rest
       end
       return "it needs #{required} positional, got #{args.size}" if args.size < required
       return "it takes at most #{required + optional} positional, got #{args.size}" if !rest && args.size > required + optional
