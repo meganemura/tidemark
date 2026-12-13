@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The gem needs Ruby 3.4 or later. Ruby 3.3 is no longer supported.
 - Cache records now distinguish integer keys from strings with the same spelling, even when both occur in one hash. Record the current suite again before comparing it with an older ledger. The first `keep` retires affected shapes and adds their replacements.
 
 - The signatures for `Check::Finding` and `Ledger::Change` now give the finding fields the type `String` and the change counts the type `Integer`.
