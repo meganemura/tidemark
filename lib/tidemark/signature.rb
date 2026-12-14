@@ -14,7 +14,7 @@ module Tidemark
       # Ruby drops empty forwarded keywords even for a positional-only
       # method, but an ordinary empty hash is still an argument.
       last = args.last
-      forwarded = last.is_a?(Hash) && Hash.ruby2_keywords_hash?(last)
+      forwarded = last.is_a?(Hash) && ruby2_keywords_hash?(last)
       keywords = forwarded && (takes_keywords || last.empty?) ? args.pop : {} #: Hash[untyped, untyped]
 
       required = params.count { |type, _| type == :req }
@@ -42,5 +42,15 @@ module Tidemark
 
       nil
     end
+
+    # RBS 4.2 omits Hash.ruby2_keywords_hash? while RBS 4.3 defines it in core;
+    # declaring it in sig-deps/ would collide with 4.3, so read it through
+    # public_send behind a typed helper that checks cleanly on both versions.
+    # @rbs hash: Hash[untyped, untyped]
+    # @rbs return: bool
+    def self.ruby2_keywords_hash?(hash)
+      Hash.public_send(:ruby2_keywords_hash?, hash) ? true : false
+    end
+    private_class_method :ruby2_keywords_hash?
   end
 end

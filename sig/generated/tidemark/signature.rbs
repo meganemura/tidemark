@@ -8,5 +8,12 @@ module Tidemark
     # @rbs args: Array[untyped]
     # @rbs return: String?
     def self.refusal: (UnboundMethod method, Array[untyped] args) -> String?
+
+    # RBS 4.2 omits Hash.ruby2_keywords_hash? while RBS 4.3 defines it in core;
+    # declaring it in sig-deps/ would collide with 4.3, so read it through
+    # public_send behind a typed helper that checks cleanly on both versions.
+    # @rbs hash: Hash[untyped, untyped]
+    # @rbs return: bool
+    def self.ruby2_keywords_hash?: (Hash[untyped, untyped] hash) -> bool
   end
 end

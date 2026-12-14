@@ -23,10 +23,6 @@ end
 module Tidemark::StandIns::Locate : _GlobalIDLookup
 end
 
-class Hash[unchecked out K, unchecked out V]
-  def self.ruby2_keywords_hash?: (Hash[untyped, untyped]) -> bool
-end
-
 module Rails
   def self.application: () -> untyped
   def self.root: () -> untyped
